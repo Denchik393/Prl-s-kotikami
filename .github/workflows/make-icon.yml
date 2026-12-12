@@ -1,0 +1,39 @@
+name: Make Icon
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  icon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate icon-180.png
+        run: |
+          python3 - << 'EOF'
+          from PIL import Image, ImageDraw
+
+          img = Image.new("RGB", (180, 180), "#6d28d9")
+          d = ImageDraw.Draw(img)
+          d.polygon([(46, 74), (56, 36), (82, 60)], fill="#f6f4fb")
+          d.polygon([(134, 74), (124, 36), (98, 60)], fill="#f6f4fb")
+          d.ellipse([42, 56, 138, 144], fill="#f6f4fb")
+          d.ellipse([68, 92, 80, 104], fill="#2e1065")
+          d.ellipse([100, 92, 112, 104], fill="#2e1065")
+          d.polygon([(85, 108), (95, 108), (90, 115)], fill="#6d28d9")
+          d.arc([76, 112, 90, 124], 0, 180, fill="#2e1065", width=3)
+          d.arc([90, 112, 104, 124], 0, 180, fill="#2e1065", width=3)
+          img.save("icon-180.png")
+          EOF
+
+      - name: Commit icon
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add icon-180.png
+          git commit -m "Add icon-180.png" || exit 0
+          git push
