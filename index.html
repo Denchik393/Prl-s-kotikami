@@ -5105,6 +5105,27 @@
     checkSwitch();
   })();
 </script>
+<script>
+  (function unlockTaps() {
+    const getModal = () => document.getElementById('p-code-input')?.closest('.fixed');
+    function apply(open) {
+      const m = getModal();
+      if (!m) return;
+      m.dataset.open = open ? '1' : '0';
+      m.classList.toggle('hidden', !open);
+      m.style.cssText = open
+        ? 'display:block!important;pointer-events:auto!important;visibility:visible!important;'
+        : 'display:none!important;pointer-events:none!important;visibility:hidden!important;';
+    }
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#p-close')) { e.stopImmediatePropagation(); apply(false); return; }
+      const b = e.target.closest('button');
+      if (b && b.textContent.trim() === 'Партнёр') setTimeout(() => apply(true), 60);
+    }, true);
+    setInterval(() => { if (getModal()?.dataset.open !== '1') apply(false); }, 200);
+    apply(false);
+  })();
+</script>
 
 </body>
 </html>
