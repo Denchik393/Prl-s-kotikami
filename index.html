@@ -4068,10 +4068,13 @@
         },
         body: JSON.stringify(row),
       });
+            if (!res.ok) alert('Supabase ' + res.status + ': ' + (await res.text()));
       return res.ok;
-    } catch {
+    } catch (e) {
+      alert('Сеть: ' + (e?.message || e));
       return false;
     }
+
   }
 
   const PARTNER_STATE_GUIDE = {
