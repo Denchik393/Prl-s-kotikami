@@ -4784,6 +4784,26 @@
     }, true);
   })();
 </script>
+<script>
+  (function inspectStatsStorage() {
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#nav-stats')) return;
+      setTimeout(() => {
+        const card = document.getElementById('cloud-stats-card');
+        if (!card || card.querySelector('#storage-dump')) return;
+        const dump = Object.keys(localStorage)
+          .filter((k) => !k.startsWith('kotiki_'))
+          .map((k) => `${k}: ${(localStorage.getItem(k) || '').slice(0, 180)}`)
+          .join('\n\n');
+        const pre = document.createElement('pre');
+        pre.id = 'storage-dump';
+        pre.className = 'mt-2 p-2 rounded-xl bg-canvasSoft text-[10px] whitespace-pre-wrap break-all';
+        pre.textContent = dump || 'Сделай 1 практику до удаления APK, чтобы увидеть формат записи';
+        card.appendChild(pre);
+      }, 250);
+    }, true);
+  })();
+</script>
 
 </body>
 </html>
