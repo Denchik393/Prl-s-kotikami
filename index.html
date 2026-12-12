@@ -4972,7 +4972,159 @@
     resolveCodeForActive();
   })();
 </script>
+<script>
+  (function initProfileDeleteAndPartnerSpace() {
+    const LINK_PREFIX = 'kotiki_partner_link_user_';
+    const CODE_PREFIX = 'kotiki_fixed_code_user_';
+    let lastUid = '';
 
+    function uid() {
+      return String(
+        (typeof state !== 'undefined' && state.currentUserId) ||
+          localStorage.getItem('sr_active_user_id') ||
+          'guest'
+      );
+    }
+
+    function findUsersKey() {
+      for (const k of Object.keys(localStorage)) {
+        if (!k.startsWith('sr_') || k.includes('logs')) continue;
+        try {
+          const v = JSON.parse(localStorage.getItem(k) || 'null');
+          if (Array.isArray(v) && v.some((x) => x && 'id' in x && 'name' in x)) return k;
+        } catch {}
+      }
+      return 'sr_users_v2';
+    }
+
+    function wipePartnerView(currentUid) {
+      const saved = localStorage.getItem(LINK_PREFIX + currentUid) || '';
+      if (saved) localStorage.setItem('kotiki_partner_link', saved);
+      else localStorage.removeItem('kotiki_partner_link');
+
+      const input = document.getElementById('p-code-input');
+      const list = document.getElementById('p-list');
+      if (input) input.value = saved;
+      if (list) list.innerHTML = saved ? '' : '<div class="text-inkSecondary">Введите код близкого для этого профиля.</div>';
+    }
+
+    function checkSwitch() {
+      const cur = uid();
+      if (cur === lastUid) return;
+      lastUid = cur;
+      wipePartnerView(cur);
+    }
+
+    function upgradePartnerLayout() {
+      const modal = document.getElementById('p-code-input')?.closest('.fixed');
+      const sheet = modal?.firstElementChild;
+      if (!modal || !sheet || sheet.dataset.fullSpace) return;
+      sheet.dataset.fullSpace = '1';
+      modal.className = 'hidden fixed inset-0 z-50 bg-canvasSoft overflow-y-auto';
+      sheet.className = 'w-full max-w-lg mx-auto min-h-screen px-4 pb-8 pt-[max(20px,env(safe-area-inset-top))] space-y-4';
+
+      const tabs = document.createElement('div');
+      tabs.className = 'grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-surfaceRaised border border-borderSubtle text-xs font-bold';
+      tabs.innerHTML = `
+        <button id="ps-tab-feed" type="button" class="py-2 rounded-xl bg-surface text-inkPrimary">Лента</button>
+        <button id="ps-tab-guide" type="button" class="py-2 rounded-xl text-inkSecondary">Памятка</button>`;
+
+      const guide = document.createElement('div');
+      guide.id = 'ps-guide-view';
+      guide.className = 'hidden space-y-2 text-xs leading-relaxed';
+      guide.innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>1. Сначала тон, потом смысл.</b> В пике человек слышит интонацию и угрозу, а не аргументы.</div>
+        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>2. Пауза с временем возврата.</b> Вместо ухода молча: «перерыв 20 минут, вернусь в [время]».</div>
+        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>3. Берегите свой ресурс.</b> Если накрывает обоих, разговор ставится на стоп.</div>`;
+
+      const list = document.getElementById('p-list');
+      list?.before(tabs);
+      list?.after(guide);
+
+      const tabFeed = tabs.querySelector('#ps-tab-feed');
+      const tabGuide = tabs.querySelector('#ps-tab-guide');
+      tabFeed.onclick = () => {
+        list?.classList.remove('hidden');
+        guide.classList.add('hidden');
+        tabFeed.className = 'py-2 rounded-xl bg-surface text-inkPrimary';
+        tabGuide.className = 'py-2 rounded-xl text-inkSecondary';
+      };
+      tabGuide.onclick = () => {
+        list?.classList.add('hidden');
+        guide.classList.remove('hidden');
+        tabGuide.className = 'py-2 rounded-xl bg-surface text-inkPrimary';
+        tabFeed.className = 'py-2 rounded-xl text-inkSecondary';
+      };
+    }
+
+    function renderDeleteProfiles() {
+      const body = document.getElementById('profile-modal-body');
+      if (!body) return;
+      const key = findUsersKey();
+      let users = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+        if (Array.isArray(parsed)) users = parsed;
+      } catch {}
+
+      body.querySelector('#delete-profiles-box')?.remove();
+      if (!users.length) return;
+
+      const box = document.createElement('div');
+      box.id = 'delete-profiles-box';
+      box.className = 'mt-3 p-3 rounded-2xl bg-surfaceRaised border border-borderSubtle space-y-2 text-xs';
+      box.innerHTML = '<div class="font-bold text-inkPrimary">Удалить лишние профили</div>';
+
+      users.forEach((u) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2';
+        const label = document.createElement('span');
+        label.textContent = u.name || u.id;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = 'Удалить';
+        del.className = 'px-2.5 py-1 rounded-lg bg-surface border border-borderSubtle font-bold';
+        del.onclick = () => {
+          if (!confirm(`Удалить профиль «${label.textContent}» с этого телефона?`)) return;
+          const next = users.filter((x) => String(x.id) !== String(u.id));
+          localStorage.setItem(key, JSON.stringify(next));
+          localStorage.removeItem(LINK_PREFIX + u.id);
+          localStorage.removeItem(CODE_PREFIX + u.id);
+          localStorage.removeItem(`sr_user_${u.id}_logs_v2`);
+          if (uid() === String(u.id)) {
+            localStorage.setItem('sr_active_user_id', next[0]?.id || 'guest');
+          }
+          location.reload();
+        };
+        row.append(label, del);
+        box.append(row);
+      });
+      body.append(box);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target.id === 'p-load') {
+        const val = document.getElementById('p-code-input')?.value.trim() || '';
+        if (val) localStorage.setItem(LINK_PREFIX + uid(), val);
+      }
+      const btn = e.target.closest('button');
+      if (btn && btn.textContent.trim() === 'Партнёр') {
+        upgradePartnerLayout();
+        checkSwitch();
+        setTimeout(() => {
+          const saved = localStorage.getItem(LINK_PREFIX + uid()) || '';
+          if (saved) document.getElementById('p-load')?.click();
+        }, 50);
+      }
+    }, true);
+
+    const body = document.getElementById('profile-modal-body');
+    if (body) new MutationObserver(renderDeleteProfiles).observe(body, { childList: true });
+    setInterval(checkSwitch, 400);
+    upgradePartnerLayout();
+    checkSwitch();
+  })();
+</script>
 
 </body>
 </html>
