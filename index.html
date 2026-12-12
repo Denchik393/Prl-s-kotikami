@@ -4596,6 +4596,82 @@
     };
   })();
 </script>
+<script>
+  (function initCloudStats() {
+    const OUTCOMES = {
+      relieved: 'Стало легче',
+      better: 'Стало заметно легче',
+      partly: 'Стало чуть легче',
+      partial: 'Стало чуть легче',
+      not_yet: 'Пока ещё тяжело',
+    };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function loadCloudStats(box) {
+      const code = window.kotikiCloud.getActiveProfile().partnerCode;
+      if (!code) return;
+      box.innerHTML = `<div class="text-xs text-inkSecondary">Загружаю облачную статистику (${esc(code)})…</div>`;
+
+      const url = `${SUPABASE_URL}/rest/v1/partner_signals?partner_code=eq.${encodeURIComponent(code)}&order=created_at.desc&limit=100`;
+      const res = await fetch(url, { headers: { apikey: SUPABASE_KEY, Accept: 'application/json' } });
+      if (!res.ok) {
+        box.innerHTML = `<div class="text-xs text-inkSecondary">Не удалось загрузить облако: ${res.status}</div>`;
+        return;
+      }
+
+      const rows = await res.json();
+      if (!rows.length) {
+        box.innerHTML = `<div class="text-xs text-inkSecondary">По коду <b>${esc(code)}</b> записей в облаке пока нет.</div>`;
+        return;
+      }
+
+      const rated = rows.filter((r) => Number(r.rating) > 0);
+      const avg = rated.length ? (rated.reduce((s, r) => s + Number(r.rating), 0) / rated.length).toFixed(1) : '—';
+      const counts = {};
+      rows.forEach((r) => {
+        const k = String(r.state_id || 'без состояния').toLowerCase();
+        counts[k] = (counts[k] || 0) + 1;
+      });
+      const top = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([k, v]) => `${esc(k)} (${v})`)
+        .join(', ');
+
+      const items = rows.slice(0, 8).map((r) => {
+        const dt = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(r.created_at));
+        const out = OUTCOMES[r.outcome] || r.outcome || '—';
+        const rate = r.rating ? `${r.rating}/5` : '—';
+        return `<li class="flex justify-between gap-2"><span><b>${esc(r.state_id || '—')}</b> · ${esc(out)} (${esc(rate)})</span><span class="text-inkSecondary shrink-0">${esc(dt)}</span></li>`;
+      }).join('');
+
+      box.innerHTML = `
+        <div class="font-extrabold text-sm text-inkPrimary">Облачная статистика · ${esc(code)}</div>
+        <div class="text-xs text-inkSecondary">Всего практик: <b>${rows.length}</b> · средняя оценка: <b>${avg}/5</b></div>
+        <div class="text-xs text-inkSecondary">Чаще всего: ${top}</div>
+        <ul class="space-y-1 text-xs pt-1">${items}</ul>`;
+    }
+
+    function mountIfStatsTab() {
+      const tab = document.getElementById('nav-stats');
+      const main = document.getElementById('main-content');
+      if (!tab || !main || tab.getAttribute('aria-selected') !== 'true') return;
+      if (main.querySelector('#cloud-stats-card')) return;
+
+      const box = document.createElement('section');
+      box.id = 'cloud-stats-card';
+      box.className = 'mt-4 p-4 rounded-3xl bg-surface border border-borderSubtle shadow-xs space-y-2';
+      main.appendChild(box);
+      loadCloudStats(box);
+    }
+
+    document.getElementById('nav-stats')?.addEventListener('click', () => setTimeout(mountIfStatsTab, 50));
+    new MutationObserver(mountIfStatsTab).observe(document.getElementById('main-content'), { childList: true });
+  })();
+</script>
 
 </body>
 </html>
