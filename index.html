@@ -4291,12 +4291,22 @@
       list.textContent = 'Загружаю...';
 
       const url = `${SUPABASE_URL}/rest/v1/partner_signals?partner_code=eq.${encodeURIComponent(clean)}&order=created_at.desc&limit=10`;
-      const res = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
-      const rows = res.ok ? await res.json() : [];
+            const res = await fetch(url, {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Accept: 'application/json',
+        },
+      });
+      if (!res.ok) {
+        list.textContent = `Ошибка ${res.status}: ` + (await res.text());
+        return;
+      }
+      const rows = await res.json();
       if (!rows.length) {
         list.textContent = 'Пока нет сигналов по коду ' + clean;
         return;
       }
+
 
       list.innerHTML = '';
       rows.forEach((r) => {
