@@ -4545,6 +4545,57 @@
     window.kotikiGenders = { get: getGenders, save: saveGenders };
   })();
 </script>
+<script>
+  (function initFixedPartnerCode() {
+    const KEY = 'kotiki_fixed_partner_code';
+    const ruToLat = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X' };
+
+    function normalizeCode(v) {
+      return String(v || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[АВЕКМНОРСТХ]/g, (ch) => ruToLat[ch] || ch);
+    }
+
+    function getCode() {
+      return normalizeCode(localStorage.getItem(KEY)) || window.kotikiCloud.getActiveProfile().partnerCode;
+    }
+
+    const origGet = window.kotikiCloud.getActiveProfile.bind(window.kotikiCloud);
+    window.kotikiCloud.getActiveProfile = () => ({ ...origGet(), partnerCode: getCode() });
+
+    const origSend = window.kotikiCloud.sendPartnerSignal.bind(window.kotikiCloud);
+    window.kotikiCloud.sendPartnerSignal = (payload) => {
+      const s = window.kotikiCloud.loadStore();
+      const active = s.profiles.find((p) => p.id === s.activeProfileId);
+      if (active) {
+        active.partnerCode = getCode();
+        window.kotikiCloud.saveStore(s);
+      }
+      return origSend(payload);
+    };
+
+    const myCodeEl = document.getElementById('p-my-code');
+    if (!myCodeEl) return;
+
+    const row = document.createElement('div');
+    row.className = 'flex gap-2 items-center';
+    row.innerHTML = `
+      <input id="my-fixed-code" type="text" placeholder="Мой код навсегда, напр. DANA-01" class="flex-1 px-3 py-2 rounded-xl border border-borderSubtle text-xs" />
+      <button id="save-fixed-code" type="button" class="px-3 py-2 rounded-xl bg-surfaceRaised border border-borderSubtle text-xs font-bold">Закрепить</button>`;
+    myCodeEl.after(row);
+
+    const input = row.querySelector('#my-fixed-code');
+    input.value = getCode();
+    row.querySelector('#save-fixed-code').onclick = () => {
+      const clean = normalizeCode(input.value);
+      if (!clean) return;
+      localStorage.setItem(KEY, clean);
+      input.value = clean;
+      myCodeEl.textContent = `Ваш код для близкого: ${clean}`;
+    };
+  })();
+</script>
 
 </body>
 </html>
