@@ -1,0 +1,4012 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Саморегуляция в моменте</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    // Настройка палитры Tailwind: спокойные лавандово-фиолетовые тона без зрительной перегрузки
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F6F3FC',
+            canvasSoft: '#EFE9FA',
+            surface: '#FFFFFF',
+            surfaceRaised: '#F3EEFC',
+            borderSubtle: '#E2D9F3',
+            inkPrimary: '#2E2344',
+            inkSecondary: '#6E6287',
+            accentViolet: '#7C3AED',
+            accentPlum: '#6D4AFF',
+            accentMint: '#16A34A',
+            accentWarm: '#D97706',
+            accentRose: '#E11D48',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Мягкая анимация переходов между экранами */
+    .fade-step {
+      animation: fadeInStep 200ms ease-out;
+    }
+
+    @keyframes fadeInStep {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Улучшенный отклик на мобильных устройствах */
+    button {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    /* Лавандово-фиолетовый фоновый градиент */
+    body {
+      background-color: #F6F3FC;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(167, 139, 250, 0.17), transparent 38%),
+        radial-gradient(circle at 88% 92%, rgba(196, 181, 253, 0.24), transparent 44%);
+    }
+  </style>
+</head>
+<body class="text-inkPrimary font-sans min-h-screen antialiased selection:bg-accentViolet/20 selection:text-inkPrimary">
+  <div id="app" class="min-h-screen flex flex-col justify-between max-w-2xl mx-auto px-4 py-4 sm:px-6 sm:py-6">
+    <!-- Верхняя навигационная панель -->
+    <header class="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-borderSubtle">
+      <div class="inline-flex items-center p-1 rounded-2xl bg-canvasSoft border border-borderSubtle shadow-xs" role="tablist" aria-label="Разделы приложения">
+        <button
+          id="nav-practice"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer"
+        >
+          Практика
+        </button>
+        <button
+          id="nav-stats"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer inline-flex items-center gap-1.5"
+        >
+          <span>Статистика</span>
+          <span id="nav-stats-count" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-surface text-accentViolet border border-borderSubtle">0</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Кнопка профиля пользователя -->
+        <button
+          id="btn-open-profile"
+          type="button"
+          aria-label="Профиль и смена аккаунта"
+          class="px-3 py-2 rounded-xl text-xs font-bold bg-surface hover:bg-surfaceRaised active:scale-[0.98] text-inkPrimary border border-borderSubtle shadow-xs transition cursor-pointer inline-flex items-center gap-1.5 max-w-[130px] sm:max-w-[170px]"
+        >
+          <span class="w-2 h-2 rounded-full bg-accentViolet shrink-0"></span>
+          <span id="header-user-name" class="truncate">Гость</span>
+        </button>
+
+        <!-- Кнопка обратной связи для разработчика -->
+        <button
+          id="btn-open-feedback"
+          type="button"
+          aria-label="Обратная связь для разработчика"
+          class="px-3 py-2 rounded-xl text-xs font-bold bg-surface hover:bg-surfaceRaised active:scale-[0.98] text-accentViolet border border-borderSubtle shadow-xs transition cursor-pointer"
+        >
+          Отзыв
+        </button>
+
+        <!-- Кнопка быстрого сброса на Старт -->
+        <button
+          id="btn-top-start"
+          type="button"
+          aria-label="Вернуться на экран Старт"
+          class="px-3 py-2 rounded-xl text-xs font-bold bg-surface hover:bg-surfaceRaised active:scale-[0.98] text-inkPrimary border border-borderSubtle shadow-xs transition cursor-pointer"
+        >
+          Старт
+        </button>
+      </div>
+    </header>
+
+    <!-- Контекстная строка шага + уведомления -->
+    <div id="context-bar" class="pt-2.5 pb-1 flex items-center justify-between gap-2 text-xs text-inkSecondary">
+      <span id="active-context" class="truncate">Готово к запуску • без набора текста</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="step-badge" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface text-accentViolet border border-borderSubtle">
+          Старт
+        </span>
+        <span id="toast-banner" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+          Сохранено
+        </span>
+      </div>
+    </div>
+
+    <!-- Основная рабочая область -->
+    <main id="main-content" class="flex-1 flex flex-col justify-center py-4 sm:py-5">
+      <!-- Динамический рендер шагов -->
+    </main>
+
+    <!-- Модальное окно оценки эффективности при нажатии "Стоп · Помогло" -->
+    <div id="stop-modal" class="hidden fixed inset-0 z-50 bg-inkPrimary/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="stop-modal-title">
+      <div class="fade-step w-full max-w-md rounded-3xl bg-surface border border-borderSubtle shadow-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="modal-cat-slot" class="w-14 h-14 rounded-2xl bg-surfaceRaised border border-borderSubtle flex items-center justify-center shrink-0 p-1"></div>
+            <div>
+              <span id="modal-state-pill" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-accentViolet/10 text-accentViolet mb-1">
+                состояние
+              </span>
+              <h2 id="stop-modal-title" class="text-lg sm:text-xl font-extrabold text-inkPrimary leading-tight">
+                Удалось ли купировать состояние?
+              </h2>
+            </div>
+          </div>
+          <button
+            id="btn-close-modal"
+            type="button"
+            aria-label="Закрыть окно оценки"
+            class="w-9 h-9 rounded-xl bg-surfaceRaised hover:bg-canvasSoft text-inkSecondary hover:text-inkPrimary flex items-center justify-center font-bold cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-inkSecondary">Результат прямо сейчас</p>
+          <div id="outcome-options" class="grid grid-cols-1 gap-2"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider text-inkSecondary">Насколько помогли упражнения</p>
+            <span id="rating-label" class="text-xs font-bold text-accentViolet">5 из 5</span>
+          </div>
+          <div id="rating-buttons" class="grid grid-cols-5 gap-2"></div>
+        </div>
+
+        <div class="pt-1 flex gap-2.5">
+          <button
+            id="btn-cancel-stop"
+            type="button"
+            class="flex-1 py-3.5 px-4 rounded-2xl text-sm font-bold bg-surfaceRaised hover:bg-canvasSoft text-inkSecondary border border-borderSubtle transition cursor-pointer"
+          >
+            Вернуться
+          </button>
+          <button
+            id="btn-save-stop"
+            type="button"
+            class="flex-2 py-3.5 px-5 rounded-2xl text-sm sm:text-base font-extrabold bg-accentViolet hover:bg-accentPlum active:scale-[0.99] text-white shadow-lg shadow-accentViolet/25 transition cursor-pointer"
+          >
+            Сохранить и завершить
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модальное окно регистрации, входа и переключения профилей -->
+    <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-inkPrimary/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+      <div id="profile-modal-body" class="fade-step w-full max-w-md rounded-3xl bg-surface border border-borderSubtle shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <!-- Динамический рендер профиля -->
+      </div>
+    </div>
+
+    <!-- Модальное окно обратной связи для разработчика -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-inkPrimary/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title">
+      <div id="feedback-modal-body" class="fade-step w-full max-w-md rounded-3xl bg-surface border border-borderSubtle shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <!-- Динамический рендер обратной связи -->
+      </div>
+    </div>
+
+    <!-- Бережная памятка внизу -->
+    <footer class="pt-3.5 border-t border-borderSubtle text-[11px] sm:text-xs leading-relaxed text-inkSecondary">
+      <p>
+        Инструмент для быстрой саморегуляции при ПРЛ и ГТР — не заменяет врача, психотерапию и медикаментозную помощь. Если состояние становится острым или небезопасным для себя, обратитесь к специалисту, близким или в кризисную службу.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * Рисованные мультяшные скетч-коты для каждого из 8 основных состояний
+     * (и скетч-кот поддержки для экрана мягкого возвращения в реальность).
+     */
+    function getCatIllustrationSVG(stateId, sizeClass = 'w-12 h-12') {
+      const commonAttrs = `viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" class="${sizeClass} shrink-0" aria-hidden="true"`;
+
+      const cats = {
+        ярость: `
+          <svg ${commonAttrs}>
+            <circle cx="48" cy="52" r="36" fill="#FCE7F3" />
+            <path d="M22 36L16 14L36 25" fill="#FBCFE8" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M74 36L80 14L60 25" fill="#FBCFE8" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22 36C15 41 14 48 18 52C13 57 16 65 23 67C29 77 40 81 48 81C56 81 67 77 73 67C80 65 83 57 78 52C82 48 81 41 74 36C66 26 57 24 48 24C39 24 30 26 22 36Z" fill="#FFF7FB" stroke="#3B265E" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M29 41L42 46" stroke="#3B265E" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M67 41L54 46" stroke="#3B265E" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="36" cy="49" r="3.2" fill="#3B265E"/>
+            <circle cx="60" cy="49" r="3.2" fill="#3B265E"/>
+            <path d="M45 55L48 58L51 55Z" fill="#E11D48" stroke="#3B265E" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M38 66C42 61 54 61 58 66" stroke="#3B265E" stroke-width="3" stroke-linecap="round"/>
+            <path d="M41 64L43 68L45 63" fill="#FFFFFF" stroke="#3B265E" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M55 64L53 68L51 63" fill="#FFFFFF" stroke="#3B265E" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M45 31C47 33 47 35 45 37M51 31C49 33 49 35 51 37" stroke="#E11D48" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M12 52L24 54M11 60L24 59M84 52L72 54M85 60L72 59" stroke="#3B265E" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        `,
+        чб: `
+          <svg ${commonAttrs}>
+            <circle cx="48" cy="52" r="36" fill="#EDE9FE" />
+            <path d="M23 36L20 15L38 26" fill="#FFFFFF" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M73 36L76 15L58 26" fill="#4C1D95" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 53C21 35 32 24 48 24C64 24 75 35 75 53C75 70 63 80 48 80C33 80 21 70 21 53Z" fill="#FFFFFF" stroke="#3B265E" stroke-width="3"/>
+            <path d="M48 24C64 24 75 35 75 53C75 70 63 80 48 80C44 71 52 60 48 52C44 44 52 33 48 24Z" fill="#4C1D95"/>
+            <path d="M48 24C52 33 44 44 48 52C52 60 44 71 48 80" stroke="#3B265E" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="36" cy="48" r="4" fill="#3B265E"/>
+            <circle cx="35" cy="47" r="1.3" fill="#FFFFFF"/>
+            <circle cx="60" cy="48" r="4" fill="#FFFFFF"/>
+            <circle cx="60" cy="48" r="1.8" fill="#4C1D95"/>
+            <polygon points="48,54 44,58 52,58" fill="#A78BFA" stroke="#3B265E" stroke-width="1.8"/>
+            <path d="M38 66L44 63L48 67L52 63L58 66" stroke="#A78BFA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12 50L23 52M12 58L23 57M84 50L73 52M84 58L73 57" stroke="#3B265E" stroke-width="2.3" stroke-linecap="round"/>
+          </svg>
+        `,
+        истерика: `
+          <svg ${commonAttrs}>
+            <circle cx="48" cy="52" r="36" fill="#E0E7FF" />
+            <path d="M23 39L14 23L36 28" fill="#DDD6FE" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M73 39L82 23L60 28" fill="#DDD6FE" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 54C21 36 32 25 48 25C64 25 75 36 75 54C75 71 63 80 48 80C33 80 21 71 21 54Z" fill="#FFFFFF" stroke="#3B265E" stroke-width="3"/>
+            <path d="M29 45L41 49L29 53" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M67 45L55 49L67 53" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M31 53C27 60 26 68 29 74" stroke="#60A5FA" stroke-width="4" stroke-linecap="round"/>
+            <path d="M65 53C69 60 70 68 67 74" stroke="#60A5FA" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="24" cy="65" r="2.5" fill="#93C5FD"/>
+            <circle cx="72" cy="65" r="2.5" fill="#93C5FD"/>
+            <ellipse cx="48" cy="65" rx="7" ry="6" fill="#FDA4AF" stroke="#3B265E" stroke-width="2.6"/>
+            <polygon points="48,54 45,57 51,57" fill="#F43F5E"/>
+            <path d="M12 50Q17 48 22 51M12 58Q17 60 22 57M84 50Q79 48 74 51M84 58Q79 60 74 57" stroke="#3B265E" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        `,
+        тревога: `
+          <svg ${commonAttrs}>
+            <circle cx="48" cy="52" r="36" fill="#EDE9FE" />
+            <path d="M24 37L19 16L37 26" fill="#E9D5FF" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M72 37L77 16L59 26" fill="#E9D5FF" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 54C21 36 32 25 48 25C64 25 75 36 75 54C75 71 63 80 48 80C33 80 21 71 21 54Z" fill="#FFFFFF" stroke="#3B265E" stroke-width="3"/>
+            <circle cx="36" cy="48" r="7.5" fill="#F5F3FF" stroke="#3B265E" stroke-width="2.6"/>
+            <circle cx="60" cy="48" r="7.5" fill="#F5F3FF" stroke="#3B265E" stroke-width="2.6"/>
+            <circle cx="36" cy="48" r="2.8" fill="#3B265E"/>
+            <circle cx="60" cy="48" r="2.8" fill="#3B265E"/>
+            <path d="M29 38L39 36" stroke="#3B265E" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M67 38L57 36" stroke="#3B265E" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M76 28C76 28 81 35 81 38C81 40.5 79 42 76 42C73 42 71 40.5 71 38C71 35 76 28 76 28Z" fill="#93C5FD" stroke="#3B265E" stroke-width="2"/>
+            <polygon points="48,55 45,58 51,58" fill="#C084FC"/>
+            <path d="M39 66Q43.5 63 48 66Q52.5 69 57 66" stroke="#3B265E" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M12 50L22 52M12 58L22 57M84 50L74 52M84 58L74 57" stroke="#3B265E" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        `,
+        пустота: `
+          <svg ${commonAttrs}>
+            <circle cx="48" cy="52" r="36" fill="#F3E8FF" />
+            <path d="M24 37L21 17L38 26" fill="#EDE9FE" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M72 37L75 17L58 26" fill="#EDE9FE" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 54C21 36 32 25 48 25C64 25 75 36 75 54C75 71 63 80 48 80C33 80 21 71 21 54Z" fill="#FAF8FF" stroke="#3B265E" stroke-width="3"/>
+            <circle cx="36" cy="48" r="5.5" fill="#EDE9FE" stroke="#3B265E" stroke-width="2.5"/>
+            <circle cx="60" cy="48" r="5.5" fill="#EDE9FE" stroke="#3B265E" stroke-width="2.5"/>
+            <path d="M48 18C45 14 39 15 39 20C39 24 48 29 48 29C48 29 57 24 57 20C57 15 51 14 48 18Z" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-dasharray="2.5 2.5" stroke-linecap="round"/>
+            <polygon points="48,55 45,58 51,58" fill="#C4B5FD"/>
+            <path d="M41 65H55" stroke="#3B265E" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M13 52H22M13 58H22M83 52H74M83 58H74" stroke="#3B265E" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        `,
+        отвержение: `
+          <svg ${commonAttrs}>
+            <circle cx="48" cy="52" r="36" fill="#FCE7F3" />
+            <path d="M24 38L11 33L33 27" fill="#F3E8FF" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M72 38L85 33L63 27" fill="#F3E8FF" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 54C21 36 32 25 48 25C64 25 75 36 75 54C75 71 63 80 48 80C33 80 21 71 21 54Z" fill="#FFFFFF" stroke="#3B265E" stroke-width="3"/>
+            <path d="M30 46C32 43 39 43 41 46" stroke="#3B265E" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M55 46C57 43 64 43 66 46" stroke="#3B265E" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="36" cy="50" r="3" fill="#3B265E"/>
+            <circle cx="60" cy="50" r="3" fill="#3B265E"/>
+            <polygon points="48,56 45,59 51,59" fill="#F472B6"/>
+            <path d="M40 68C43 63 53 63 56 68" stroke="#3B265E" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M76 15C73.5 12 69 13 69 17C69 20.5 76 25 76 25C76 25 83 20.5 83 17C83 13 78.5 12 76 15Z" fill="#FDA4AF" stroke="#3B265E" stroke-width="2"/>
+            <path d="M76 15L74.5 18.5L77 20.5L75.5 24" stroke="#3B265E" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M13 55L22 54M14 62L23 59M83 55L74 54M82 62L73 59" stroke="#3B265E" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        `,
+        туман: `
+          <svg ${commonAttrs}>
+            <circle cx="48" cy="52" r="36" fill="#EDE9FE" />
+            <path d="M24 37L20 17L37 26" fill="#DDD6FE" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M72 37L76 17L59 26" fill="#DDD6FE" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 54C21 36 32 25 48 25C64 25 75 36 75 54C75 71 63 80 48 80C33 80 21 71 21 54Z" fill="#FFFFFF" stroke="#3B265E" stroke-width="3"/>
+            <path d="M36 48C36 46.5 37.5 46 38.5 47C39.8 48.3 39 51 36.8 51.5C34 52 32 49.5 32.5 46.5C33.2 43 37 41.5 40 43" stroke="#7C3AED" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M60 48C60 46.5 61.5 46 62.5 47C63.8 48.3 63 51 60.8 51.5C58 52 56 49.5 56.5 46.5C57.2 43 61 41.5 64 43" stroke="#7C3AED" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M14 68C11 68 9 65.5 10 63C9 60 12 57 15 58C17 55 22 55 24 58C27 58 29 61 28 64C29 66.5 27 68 24 68H14Z" fill="#E9D5FF" stroke="#3B265E" stroke-width="2"/>
+            <path d="M68 72C65 72 63 69.5 64 67C63 64 66 61 69 62C71 59 76 59 78 62C81 62 83 65 82 68C83 70.5 81 72 78 72H68Z" fill="#E9D5FF" stroke="#3B265E" stroke-width="2"/>
+            <circle cx="48" cy="64" r="3.5" fill="#DDD6FE" stroke="#3B265E" stroke-width="2.2"/>
+          </svg>
+        `,
+        накрутка: `
+          <svg ${commonAttrs}>
+            <circle cx="48" cy="54" r="35" fill="#F3E8FF" />
+            <path d="M35 16C31 11 42 7 49 11C56 7 66 12 60 18C66 22 56 27 48 23C40 27 30 21 35 16Z" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M39 14C44 19 53 11 57 17M42 20C47 13 52 21 56 14" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M24 39L19 20L36 29" fill="#E9D5FF" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M72 39L77 20L60 29" fill="#E9D5FF" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 55C21 38 32 27 48 27C64 27 75 38 75 55C75 72 63 81 48 81C33 81 21 72 21 55Z" fill="#FFFFFF" stroke="#3B265E" stroke-width="3"/>
+            <circle cx="36" cy="50" r="6" fill="#F5F3FF" stroke="#3B265E" stroke-width="2.4"/>
+            <circle cx="60" cy="50" r="6" fill="#F5F3FF" stroke="#3B265E" stroke-width="2.4"/>
+            <circle cx="38.5" cy="48.5" r="2.5" fill="#3B265E"/>
+            <circle cx="62.5" cy="48.5" r="2.5" fill="#3B265E"/>
+            <polygon points="48,57 45,60 51,60" fill="#A78BFA"/>
+            <path d="M40 67C43 65 46 68 48 66C50 64 53 67 56 65" stroke="#3B265E" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M12 52L22 54M12 60L22 59M84 52L74 54M84 60L74 59" stroke="#3B265E" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        `,
+        поддержка: `
+          <svg ${commonAttrs}>
+            <circle cx="48" cy="52" r="36" fill="#EDE9FE" />
+            <path d="M24 37L19 16L37 26" fill="#DDD6FE" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M72 37L77 16L59 26" fill="#DDD6FE" stroke="#3B265E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 54C21 36 32 25 48 25C64 25 75 36 75 54C75 71 63 80 48 80C33 80 21 71 21 54Z" fill="#FFFFFF" stroke="#3B265E" stroke-width="3"/>
+            <path d="M31 48C33 44 39 44 41 48" stroke="#3B265E" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M55 48C57 44 63 44 65 48" stroke="#3B265E" stroke-width="2.8" stroke-linecap="round"/>
+            <ellipse cx="29" cy="55" rx="4" ry="2.5" fill="#FBCFE8"/>
+            <ellipse cx="67" cy="55" rx="4" ry="2.5" fill="#FBCFE8"/>
+            <polygon points="48,54 45,57 51,57" fill="#A78BFA"/>
+            <path d="M41 63Q44.5 67 48 63Q51.5 67 55 63" stroke="#3B265E" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M48 12C46 9.5 42 10.5 42 13.5C42 16.5 48 20 48 20C48 20 54 16.5 54 13.5C54 10.5 50 9.5 48 12Z" fill="#C084FC" stroke="#3B265E" stroke-width="1.8"/>
+          </svg>
+        `,
+      };
+
+      return cats[stateId] || cats['поддержка'];
+    }
+
+    /**
+     * Неповторяющиеся мотивационные фразы на стартовом экране.
+     */
+    const START_MOTIVATIONS = [
+      {
+        id: 'mot-1',
+        text: 'То, что ты сейчас заглянула сюда вместо того, чтобы оставаться наедине со штормом, — уже забота о себе и шаг к опоре.',
+        sub: 'Не нужно справляться со всем сразу — выбери только один шаг.',
+      },
+      {
+        id: 'mot-2',
+        text: 'Эмоциональная волна может ощущаться бесконечной, но у любого пика есть физиология и спад. Мы просто поможем телу пройти через него бережнее.',
+        sub: 'Даже 30 секунд внимания к себе меняют траекторию дня.',
+      },
+      {
+        id: 'mot-3',
+        text: 'Чувствительная нервная система — не твоя вина. Умение вовремя нажать «паузу» и подобрать инструмент — это настоящий навык, который ты тренируешь прямо сейчас.',
+        sub: 'Никакой рутины и оценок — только то, что подходит под твоё состояние.',
+      },
+      {
+        id: 'mot-4',
+        text: 'Тебе не нужно быть «идеально спокойной», чтобы двигаться дальше. Достаточно снизить накал на пару делений и вернуть себе право выбора.',
+        sub: 'Выбери состояние — остальное приложение подскажет само.',
+      },
+      {
+        id: 'mot-5',
+        text: 'Каждый раз, когда ты замечаешь своё состояние и даёшь ему поддержку вместо самокритики, ты укрепляешь свой Мудрый разум.',
+        sub: 'Маленькие шаги работают лучше резких рывков.',
+      },
+      {
+        id: 'mot-6',
+        text: 'Если сил совсем мало — это нормально. Здесь есть режимы без усилий, без чтения и без лишних слов, чтобы просто перевести дух.',
+        sub: 'Твоё состояние имеет право на бережное отношение.',
+      },
+      {
+        id: 'mot-7',
+        text: 'Ты не обязана верить каждой тревожной или черно-белой мысли в моменте. Сначала вернём устойчивость телу, а уже потом посмотрим на ситуацию.',
+        sub: 'Нажми «Старт», когда будешь готова.',
+      },
+      {
+        id: 'mot-8',
+        text: 'Работа с эмоциями при ПРЛ и ГТР — это не про «никогда не чувствовать остро», а про умение не оставаться в этой буре без якоря.',
+        sub: 'Твой якорь здесь — на расстоянии одного нажатия.',
+      },
+      {
+        id: 'mot-9',
+        text: 'Даже если сегодня уже приходилось успокаивать себя не один раз — это не откат, а живая практика саморегуляции в реальных условиях.',
+        sub: 'Каждый подход засчитывается в твою пользу.',
+      },
+      {
+        id: 'mot-10',
+        text: 'Прямо сейчас не нужно решать все задачи жизни. Единственная задача на ближайшую минуту — поддержать себя там, где ты находишься.',
+        sub: 'Сделаем это спокойно и по шагам.',
+      },
+    ];
+
+    /**
+     * Неповторяющиеся поддерживающие и заземляющие сообщения после завершения упражнений,
+     * сгруппированные по уровню оценки (low: 1–2, mid: 3, high: 4–5) для мягкого возвращения в реальность.
+     */
+    const POST_PRACTICE_SUPPORT = {
+      low: [
+        {
+          id: 'sup-low-1',
+          praise: 'Ты сделала очень важную вещь: даже когда волна не сдаётся сразу, ты не бросила себя и попробовала поддержать своё состояние.',
+          reality: 'Мягкое возвращение в реальность: оглянись на комнату, почувствуй опору под спиной или стопами и выпей пару глотков воды. Сейчас не нужно от себя требовать подвигов — просто дай себе 10 минут тишины и покоя.',
+        },
+        {
+          id: 'sup-low-2',
+          praise: 'Иногда нервной системе нужно чуть больше времени, чтобы сбросить заряд. То, что ты остановилась, отметила состояние и не пошла на разрушительный импульс — уже победа.',
+          reality: 'Возвращаемся в текущий момент: потрогай плед, одежду или кружку рядом, отметь 3 спокойных предмета вокруг. Переведи день в щадящий режим и сделай самое простое бытовое действие без спешки.',
+        },
+        {
+          id: 'sup-low-3',
+          praise: 'Честно признать «сейчас пока тяжело, мне нужна пауза» — это зрелый и бережный шаг. Ты уделила внимание себе вместо того, чтобы ругать себя за эмоции.',
+          reality: 'Мягкий переход в реальность: расправь плечи, сделай один неспешный выдох и выбери одно безопасное занятие на ближайшие 15 минут (умыться, укрыться, открыть окно или написать близкому человеку).',
+        },
+        {
+          id: 'sup-low-4',
+          praise: 'Даже если шкала облегчения пока невысокая, ты уже сбила инерцию шторма и осталась на своей стороне. Это требует мужества.',
+          reality: 'Якорь в реальности: поставь обе стопы на пол или почувствуй вес тела на опоре, назови про себя текущее время и место. Дальше двигайся маленькими шагами — по одному простому делу за раз.',
+        },
+      ],
+      mid: [
+        {
+          id: 'sup-mid-1',
+          praise: 'Отличная работа: тебе удалось сбить острый пик и вернуть себе пространство для дыхания. Это реальный навык саморегуляции в действии.',
+          reality: 'Мягкое возвращение в реальность: посмотри вокруг и отметь, что в комнате всё стабильно. Сделай глоток воды, потянись и выбери одно спокойное, понятное дело на ближайшие 10–15 минут без резкой нагрузки.',
+        },
+        {
+          id: 'sup-mid-2',
+          praise: 'Даже частичное снижение накала — это огромный сдвиг: из шторма ты перешла в состояние, где уже можно опираться на себя. Хвали себя за каждый такой шаг.',
+          reality: 'Плавный переход в день: почувствуй контакт рук с поверхностью рядом, слегка разомни плечи и шею. Возвращайся к обычным делам постепенно, оставляя себе право на паузу.',
+        },
+        {
+          id: 'sup-mid-3',
+          praise: 'Ты вовремя поймала волну и не дала ей захлестнуть тебя целиком. Твоя внимательность к себе действительно работает.',
+          reality: 'Возвращаемся в здесь и сейчас: обрати внимание на свет в комнате, звуки за окном и температуру воздуха. Сделай один маленький бытовой шаг — этого вполне достаточно для плавного старта.',
+        },
+        {
+          id: 'sup-mid-4',
+          praise: 'Ты прошла через практику и уже немного выровняла внутренний фон. Умение бережно снижать громкость эмоций — твоя сильная опора.',
+          reality: 'Мягкое заземление: опусти взгляд на реальные предметы перед собой, сделай спокойный вдох и длинный выдох. Не торопись сразу решать сложные задачи — начни с чего-то простого и привычного.',
+        },
+      ],
+      high: [
+        {
+          id: 'sup-high-1',
+          praise: 'Ты блестяще справилась: заметила состояние, подобрала инструмент под себя и смогла вернуть себе устойчивость. Это настоящая опора, которую ты строишь своими руками.',
+          reality: 'Мягкое возвращение в реальность: сделай неспешный вдох, почувствуй опору под ногами и улыбнись себе за эту заботу. Оглянись вокруг — ты здесь, в безопасности, и можешь спокойно вернуться к своему дню в комфортном темпе.',
+        },
+        {
+          id: 'sup-high-2',
+          praise: 'Потрясающий результат! Ты не пошла на поводу у импульса, а бережно провела себя через волну до спокойствия. Гордись этим шагом.',
+          reality: 'Плавный выход из практики: потянись, ощути тепло в ладонях, посмотри на 2–3 привычных предмета вокруг, закрепляя чувство ясности. Выбери одно приятное или простое дело, с которого хочется продолжить день.',
+        },
+        {
+          id: 'sup-high-3',
+          praise: 'Ты доказала себе на практике, что можешь справляться с острыми состояниями без разрушения себя. Каждый такой опыт делает тебя устойчивее.',
+          reality: 'Возвращаемся в обычный ритм: сделай глоток воды, отметь ощущение лёгкости в плечах и груди. Входи в дела плавно, сохраняя это бережное отношение к себе.',
+        },
+        {
+          id: 'sup-high-4',
+          praise: 'Сильная и очень тёплая работа над собой: ты услышала своё состояние, дала ему нужную поддержку и вернула себе руль.',
+          reality: 'Мягкий переход в реальность: коснись опоры рядом, отметь звуки и краски вокруг. Пусть следующие 15 минут пройдут без суеты — ты уже сделала для себя очень многое.',
+        },
+      ],
+    };
+
+    /**
+     * Расширенная база упражнений (ДПТ / DBT, телесно-ориентированная терапия / SE, АСТ, КПТ)
+     * с динамической подстановкой контекста {ctx} и {ctxAction}.
+     */
+    const EXERCISE_BANK = {
+      ярость: [
+        {
+          id: 'anger-1',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Изометрический упор в бёдра или край стола',
+          action: 'Упрись ладонями вниз в бёдра или край сиденья на 5–7 сек, пока мышечный заряд {ctx} не пойдёт на спад, затем отпусти. Повтори 2–3 раза.',
+          tags: ['люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус', 'один шаг'],
+          themes: ['impulse', 'body', 'person'],
+          adaptations: {
+            лежа: 'Лёжа упрись стопами в матрас или ладонями в край кровати на 5 секунд.',
+            люди: 'Делай плавно и бесшумно — выглядит как обычная смена позы.',
+            'силы ноль': 'Достаточно одного мягкого упора ладонью на 4 секунды.',
+            фокус: 'Считай ровно до 6 во время упора и до 6 на отпускании — 2 круга.',
+            'один шаг': 'Только один упор ладонями вниз на 5 секунд.',
+            глубоко: 'После сброса мышечного напряжения отметь, где именно в теле (челюсть, плечи, грудь) застряла злость и какая уязвимость или граница стоит за этим импульсом.',
+            анализ: 'Раздели: 1) внешний триггер, 2) телесный импульс, 3) какую твою потребность или границу сейчас задели.',
+          },
+        },
+        {
+          id: 'anger-2',
+          school: 'ДПТ (DBT · СТОП)',
+          title: 'Навык СТОП перед реакцией',
+          action: 'Остановись на месте: не пиши, не говори и не делай резких шагов {ctxAction}. Сделай шаг назад мысленно или физически и посмотри на ситуацию со стороны 15 секунд.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус', 'один шаг', 'глубоко', 'анализ'],
+          themes: ['impulse', 'person', 'message'],
+          adaptations: {
+            руки: 'Отложи телефон или предмет из рук на стол на 60 секунд.',
+            'один шаг': 'Замри на 10 секунд и не отправляй никакой реакции.',
+            глубоко: 'Пройди все 4 буквы СТОП: Стой — не реагируй; Отступи — дай паузу телу; Осмотрись — что реально происходит; Поступай осознанно — какой шаг не разрушит то, что тебе важно.',
+            смысл: 'Спроси себя: какое действие сейчас защитит твои ценности и самоуважение, а не просто выплеснет вспышку?',
+          },
+        },
+        {
+          id: 'anger-3',
+          school: 'ДПТ (DBT · ТРИЗ / TIPP)',
+          title: 'Холодовый сброс на запястья или скулы',
+          action: 'Приложи прохладную воду, бутылку, металл или прохладную ладонь к запястьям или скулам на 20–30 сек, чтобы запустить нырятельный рефлекс и остудить вспышку {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'один шаг'],
+          themes: ['body', 'impulse'],
+          adaptations: {
+            люди: 'Просто приложи прохладную ладонь или стакан с водой к своему запястью.',
+            'один шаг': 'Приложи прохладную ладонь к запястью и задержись на 20 секунд.',
+          },
+        },
+        {
+          id: 'anger-4',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Разжатие челюсти и «мягкий язык»',
+          action: 'Опусти язык на дно рта, слегка разомкни зубы и позволь нижней челюсти отвиснуть на пару миллиметров на 15 сек, снимая зажим от {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['body', 'self'],
+          adaptations: {
+            'один шаг': 'Просто разомкни зубы и опусти язык от нёба.',
+          },
+        },
+        {
+          id: 'anger-5',
+          school: 'ДПТ (DBT · Парное дыхание)',
+          title: 'Выдох вдвое длиннее вдоха',
+          action: 'Вдохни носом на 3 сек и выдохни тонкой струёй на 6 сек. Сделай 4 цикла, сбрасывая пик адреналина {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус'],
+          themes: ['body', 'impulse'],
+          adaptations: {
+            'силы ноль': 'Сделай всего 2 спокойных удлинённых выдоха без жёсткого счёта.',
+            фокус: 'Считай про себя: «вдох 1-2-3, выдох 1-2-3-4-5-6».',
+          },
+        },
+        {
+          id: 'anger-6',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Скрытый перекат пальцев и сброс кистей',
+          action: 'По очереди прижимай каждый палец к большому от указательного к мизинцу и обратно 3 круга, переключая моторный импульс {ctx} в точное движение.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'силы ноль', 'фокус'],
+          themes: ['impulse', 'message'],
+        },
+        {
+          id: 'anger-7',
+          school: 'ДПТ (DBT · Проверка фактов)',
+          title: 'Проверка фактов без домыслов',
+          action: 'Отдели то, что реально произошло {ctx}, от интерпретации намерений: «Какой голый факт есть без чтения чужих мыслей и приговоров?»',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'фокус', 'глубоко', 'дневник', 'анализ'],
+          themes: ['person', 'self', 'message'],
+          adaptations: {
+            дневник: 'Запиши в две колонки: слева — только сухие факты (как для протокола), справа — что дорисовала ярость.',
+            анализ: 'Проверь: 1) Какое событие запустило злость? 2) Какие у меня есть доказательства моей трактовки? 3) Есть ли другое объяснение?',
+            глубоко: 'Не спеша проверь 3 вопроса: что произошло на самом деле, какую угрозу ты почувствовала и соответствует ли сила злости реальным фактам.',
+          },
+        },
+        {
+          id: 'anger-8',
+          school: 'АСТ (Терапия принятия и ответственности)',
+          title: 'Якорь на ценности вместо вспышки',
+          action: 'Отметь: «Ярость сейчас кричит, но руль у меня». Выбери одно действие {ctxAction}, о котором ты не пожалеешь завтра утром.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг', 'глубоко', 'смысл'],
+          themes: ['impulse', 'person', 'message', 'self'],
+          adaptations: {
+            смысл: 'Каким человеком ты хочешь остаться в этой ситуации? Сформулируй 1 принцип (например: «беречь себя без саморазрушения») и сделай микро-шаг из него.',
+            глубоко: 'Вспомни, что для тебя по-настоящему важно в отношениях с собой и людьми, и выбери ответ из этой точки, а не из шторма.',
+          },
+        },
+        {
+          id: 'anger-9',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Заземление через пятки и заднюю поверхность тела',
+          action: 'Перенеси внимание в пятки, икры и спину, слегка надавив стопами в пол на 5 сек, чтобы вернуть опору из головы в низ тела.',
+          tags: ['люди', 'тихо', 'быстро', 'глаза', 'фокус'],
+          themes: ['body'],
+          adaptations: {
+            лежа: 'Лёжа слегка надави пятками и затылком в матрас на 5 секунд и отпусти.',
+          },
+        },
+        {
+          id: 'anger-10',
+          school: 'ДПТ (DBT · Противоположное действие)',
+          title: 'Мягкие ладони и открытая поза',
+          action: 'Раскрой сжатые кулаки, положи ладони вверх на колени или опору и опусти плечи на 20 сек — телесный сигнал «атаки не будет».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['body', 'impulse', 'self'],
+        },
+        {
+          id: 'anger-11',
+          school: 'КПТ / Экспрессивное письмо',
+          title: 'Неотправляемый черновик ярости',
+          action: 'Выгрузи всё, что кипит {ctx}, в заметки или на бумагу без цензуры на 2 минуты, а затем закрой лист — не отправляя никому.',
+          tags: ['лежа', 'тихо', 'руки', 'глубоко', 'дневник'],
+          themes: ['person', 'message', 'self'],
+          adaptations: {
+            дневник: 'Выпиши без фильтра всё, что хочется сказать или сделать, а внизу допиши одну строчку: «Чего мне на самом деле сейчас не хватает?»',
+            глубоко: 'Дай эмоциям выйти на бумагу целиком, затем перечитай как наблюдатель и выдели главную потребность под слоем злости.',
+          },
+        },
+        {
+          id: 'anger-12',
+          school: 'ДПТ (DBT · Мудрый разум)',
+          title: 'Диалог Эмоционального и Разумного ума',
+          action: 'Признай право на злость {ctx}, но добавь спокойный голос центра: «Да, мне больно и я злюсь, и я могу выждать паузу перед шагом».',
+          tags: ['лежа', 'люди', 'тихо', 'глаза', 'глубоко', 'анализ', 'смысл'],
+          themes: ['self', 'person', 'impulse'],
+          adaptations: {
+            глубоко: 'Сделай 3 медленных вдоха в центр груди/живота и спроси свой Мудрый разум: что здесь правда и какой шаг будет самым бережным?',
+          },
+        },
+      ],
+
+      чб: [
+        {
+          id: 'bw-1',
+          school: 'КПТ (Когнитивно-поведенческая терапия)',
+          title: 'Шкала от 0% до 100% вместо крайностей',
+          action: 'Переведи мысль {ctx} из режима «всё или ничего» в конкретную цифру: «Прямо сейчас ситуация не на 100% провал, а на ___%, и часть опоры у меня остаётся».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус', 'один шаг', 'анализ'],
+          themes: ['fail', 'self', 'person'],
+          adaptations: {
+            'один шаг': 'Назови только одно число от 1 до 99 вместо слова «всегда» или «полный провал».',
+            анализ: 'Оцени по шкале 0–100%: 1) насколько реально серьёзны последствия; 2) сколько из этого можно поправить со временем.',
+          },
+        },
+        {
+          id: 'bw-2',
+          school: 'ДПТ (DBT · Диалектика)',
+          title: 'Замена «или-или» на «и то, и другое»',
+          action: 'Соедини два полюса {ctx} союзом «И»: «Мне сейчас правда тяжело и обидно, И при этом это не перечёркивает всё хорошее и мою способность справиться».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус', 'глубоко', 'смысл'],
+          themes: ['fail', 'person', 'self'],
+          adaptations: {
+            глубоко: 'Найди 2 противоположные правды в этой ситуации и удержи их рядом без необходимости выбирать только одну.',
+            смысл: 'Даже неидеальный день или ошибка не отменяют твоих ценностей и пути целиком.',
+          },
+        },
+        {
+          id: 'bw-3',
+          school: 'АСТ (Когнитивное разделение)',
+          title: 'Формула «Я замечаю мысль, что…»',
+          action: 'Добавь перед жёсткой оценкой {ctx} фразу: «Прямо сейчас мой мозг подкидывает мысль, что…» — это отделяет тебя от черно-белого ярлыка.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус', 'один шаг'],
+          themes: ['fail', 'self', 'person'],
+        },
+        {
+          id: 'bw-4',
+          school: 'КПТ (Поиск серой зоны)',
+          title: 'Третий вариант «В» посередине',
+          action: 'Между полюсами «идеально» и «катастрофа» {ctx} сформулируй рабочий вариант В: «Не идеально, с шероховатостями, но приемлемо и поправимо».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'фокус', 'один шаг', 'дневник', 'анализ'],
+          themes: ['fail', 'self'],
+          adaptations: {
+            дневник: 'Запиши: полюс А (идеал), полюс Б (провал) и 3 конкретных признака середины между ними.',
+          },
+        },
+        {
+          id: 'bw-5',
+          school: 'ДПТ (DBT · Наблюдение)',
+          title: 'Описание глазами видеокамеры',
+          action: 'Опиши ситуацию {ctx} тремя нейтральными фактами без слов «ужасно», «плохой», «навсегда» — только то, что зафиксировала бы камера.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'фокус', 'анализ'],
+          themes: ['person', 'fail'],
+        },
+        {
+          id: 'bw-6',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Билатеральное касание двух сторон тела',
+          action: 'Поочерёдно легко коснись левого и правого бедра (или плеча) 6–8 раз в спокойном темпе, помогая мозгу выйти из жёсткой фиксации {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['body'],
+        },
+        {
+          id: 'bw-7',
+          school: 'КПТ (Двойной стандарт)',
+          title: 'Что бы ты сказала близкому человеку?',
+          action: 'Представь, что в такой же ситуации {ctx} оказался дорогой тебе человек. Сформулируй для него одну реалистичную и тёплую фразу без приговоров.',
+          tags: ['лежа', 'люди', 'тихо', 'глаза', 'глубоко', 'дневник', 'смысл'],
+          themes: ['self', 'fail'],
+          adaptations: {
+            глубоко: 'Заметишь ли ты разницу между тем, как строго ты судишь себя, и тем, как бережно поддержала бы друга? Перенеси эту же мерку на себя.',
+            дневник: 'Напиши короткий абзац поддержки себе так, как написала бы лучшему другу.',
+          },
+        },
+        {
+          id: 'bw-8',
+          school: 'ДПТ (DBT · Радикальное принятие)',
+          title: 'Принятие несовершенства момента',
+          action: 'Скажи про себя: «Сейчас получилось неидеально, и мне это неприятно, но реальность такая, какая есть, и я могу двигаться дальше из этой точки».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'глубоко', 'смысл'],
+          themes: ['fail', 'self'],
+        },
+        {
+          id: 'bw-9',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Периферическое зрение (расширение фокуса)',
+          action: 'Не поворачивая головы, начни замечать пространство слева и справа от центра взгляда 15 сек — физическое расширение обзора смягчает туннельное мышление.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'фокус', 'один шаг'],
+          themes: ['body'],
+          adaptations: {
+            глаза: 'Если глаза закрыты — расширь внимание на звуки справа и слева одновременно.',
+          },
+        },
+        {
+          id: 'bw-10',
+          school: 'ДПТ (DBT · Проверка фактов)',
+          title: 'Разделение поступка и личности целиком',
+          action: 'Замени ярлык «я/он полностью плохой» на конкретику {ctx}: «Мне не нравится этот конкретный поступок или ошибка, а не весь человек целиком».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'глубоко', 'анализ'],
+          themes: ['person', 'self', 'fail'],
+        },
+      ],
+
+      истерика: [
+        {
+          id: 'melt-1',
+          school: 'ДПТ (DBT · ТРИЗ / TIPP)',
+          title: 'Холод на лицо или запястья для торможения шторма',
+          action: 'Умойся прохладной водой, приложи прохладный компресс к глазам/скулам или подержи запястья под прохладной водой 20–30 сек, чтобы сбить накал {ctx}.',
+          tags: ['быстро', 'руки', 'глаза', 'один шаг'],
+          themes: ['tears', 'body', 'pain'],
+          adaptations: {
+            лежа: 'Не вставая, приложи прохладную ладонь к запястью, лбу или шее на 20 секунд.',
+            тихо: 'Открывай воду мягко или используй прохладный предмет/ладонь.',
+            люди: 'Выйди умыться или незаметно приложи прохладную ладонь к запястью.',
+            'силы ноль': 'Просто приложи прохладную ладонь к своему лбу или запястью.',
+          },
+        },
+        {
+          id: 'melt-2',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Контейнирование: «бабочка» или ладони на рёбра',
+          action: 'Обними себя за плечи или положи ладони по бокам на рёбра, создавая физические границы тела, пока внутри бушует {ctx}.',
+          tags: ['лежа', 'тихо', 'быстро', 'руки', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['pain', 'tears', 'body'],
+          adaptations: {
+            люди: 'Положи одну ладонь на предплечье другой руки или сомкни ладони на коленях.',
+            'силы ноль': 'Просто положи одну ладонь на центр груди и почувствуй её тепло.',
+          },
+        },
+        {
+          id: 'melt-3',
+          school: 'ДПТ (DBT · Физиологический вздох)',
+          title: 'Двойной вдох и долгий тихий выдох',
+          action: 'Сделай спокойный вдох носом, короткий довдох и долгий мягкий выдох через рот. Повтори 3 раза, чтобы выровнять сбитое дыхание {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус'],
+          themes: ['breath', 'tears', 'body'],
+          adaptations: {
+            тихо: 'Выдыхай без звука, словно дуешь на тёплый чай.',
+            'силы ноль': 'Сделай всего 2 мягких цикла без усилия.',
+          },
+        },
+        {
+          id: 'melt-4',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Опора спины и гравитация (ничего не нужно держать)',
+          action: 'Отдай весь вес тела поверхности под тобой — матрасу, спинке стула или полу. Позволь гравитации держать тебя, пока ты проживаешь {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['pain', 'body'],
+          adaptations: {
+            лежа: 'Почувствуй 4 точки опоры на кровати: затылок, лопатки, таз и пятки.',
+          },
+        },
+        {
+          id: 'melt-5',
+          school: 'ДПТ (DBT · Самоуспокоение через чувства)',
+          title: 'Один мягкий тактильный якорь',
+          action: 'Возьми в руки плед, мягкую ткань, тёплую кружку или потри подушечки пальцев, сосредотачиваясь только на текстуре 20–30 сек.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['pain', 'tears'],
+        },
+        {
+          id: 'melt-6',
+          school: 'ДПТ (DBT · Сёрфинг по волне эмоции)',
+          title: 'Наблюдение за волной без борьбы',
+          action: 'Отметь про себя: «Сейчас накрыла сильная волна {ctx}. Мне очень больно, но любая эмоция имеет пик и спад — я просто пережду эти 2 минуты».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг', 'глубоко'],
+          themes: ['pain', 'tears'],
+          adaptations: {
+            глубоко: 'Назови эмоцию по имени без осуждения («это острая тоска и бессилие») и отследи, как меняется её интенсивность каждые 30 секунд.',
+          },
+        },
+        {
+          id: 'melt-7',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Микро-тряска кистей и стоп для сброса дрожи',
+          action: 'Если тело дрожит от {ctx}, не зажимай дрожь силой: мягко потряси кистями рук или покачай стопами 10–15 секунд и дай телу выдохнуть.',
+          tags: ['лежа', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['body', 'breath'],
+          adaptations: {
+            люди: 'Незаметно покачай стопами в обуви или перебирай пальцами.',
+          },
+        },
+        {
+          id: 'melt-8',
+          school: 'ДПТ (DBT · Улучшение момента)',
+          title: 'Снижение планки до «одной следующей минуты»',
+          action: 'Не пытайся сейчас решить всю жизнь или сразу успокоиться. Договорись с собой: «Прямо сейчас моя единственная задача — бережно выдержать эту минуту».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг', 'смысл'],
+          themes: ['pain', 'tears'],
+        },
+        {
+          id: 'melt-9',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Тёплый глоток или смачивание губ',
+          action: 'Сделай 2 маленьких глотка воды, ощущая температуру и глотательное движение — это мягко включает парасимпатическую нервную систему.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'один шаг'],
+          themes: ['breath', 'tears'],
+        },
+        {
+          id: 'melt-10',
+          school: 'АСТ / Бережная рефлексия',
+          title: 'Письмо сочувствия без попытки «починить» себя',
+          action: 'Когда шторм {ctx} чуть стихнет, напиши или проговори 2 фразы: что именно сейчас так сильно ранило и какая маленькая забота тебе нужна прямо сегодня.',
+          tags: ['лежа', 'тихо', 'глаза', 'глубоко', 'дневник', 'смысл'],
+          themes: ['pain', 'tears'],
+          adaptations: {
+            дневник: 'Запиши: 1) «Мне сейчас больно, потому что…» 2) «Самое бережное, что я могу сделать для себя в ближайший час — это…»',
+            глубоко: 'Побудь рядом с этой болью как тёплый, не осуждающий свидетель: что эта боль говорит о том, что для тебя по-настоящему важно?',
+          },
+        },
+      ],
+
+      тревога: [
+        {
+          id: 'anx-1',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Ориентировка в пространстве (сигнал безопасности)',
+          action: 'Медленно огляди пространство вокруг и назови про себя 3 реальных предмета и их цвета — покажи нервной системе, что прямо сейчас угрозы нет.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'фокус'],
+          themes: ['forecast', 'body'],
+          adaptations: {
+            глаза: 'Открой глаза на 10 секунд, отметь 3 предмета рядом и снова закрой.',
+            лежа: 'Не вставая, отметь 3 спокойных предмета в комнате.',
+          },
+        },
+        {
+          id: 'anx-2',
+          school: 'ДПТ (DBT · Парное дыхание)',
+          title: 'Ритм «вдох 4 — пауза 2 — выдох 6»',
+          action: 'Вдохни на 4 сек, сделай мягкую паузу на 2 сек и выдохни на 6 сек. Повтори 3–4 цикла, успокаивая сердцебиение и ком в горле {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус'],
+          themes: ['body', 'breath'],
+          adaptations: {
+            'силы ноль': 'Сделай 2 спокойных цикла без счёта — просто чуть длиннее выдох.',
+          },
+        },
+        {
+          id: 'anx-3',
+          school: 'КПТ (Разделение времени)',
+          title: 'Проверка «Прямо сейчас в эту секунду»',
+          action: 'Спроси себя: «В эту конкретную секунду катастрофа {ctx} уже происходит или мой ум репетирует будущее?» Вернись в текущую минуту.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг', 'анализ'],
+          themes: ['forecast', 'mistake'],
+          adaptations: {
+            анализ: 'Раздели: 1) что происходит в эту секунду в комнате; 2) о каком будущем событии тревожится мозг; 3) какой реальный процент вероятности.',
+          },
+        },
+        {
+          id: 'anx-4',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Сброс плеч и прогрессивное расслабление кистей',
+          action: 'Слегка подтяни плечи вверх на вдохе на 3 сек и полностью урони их вниз на выдохе. Повтори 3 раза, сбрасывая мышечный панцирь {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['body'],
+        },
+        {
+          id: 'anx-5',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Контакт с прохладной опорой и таппинг',
+          action: 'Коснись прохладной поверхности стола/стены и поочерёдно постучи подушечками пальцев в ровном ритме 20 сек.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['body', 'forecast'],
+        },
+        {
+          id: 'anx-6',
+          school: 'АСТ (Принятие тревоги)',
+          title: '«Тревога — это фоновый шум, а не приказ»',
+          action: 'Отметь: «Да, тревога {ctx} сейчас гудит в теле, это неприятно, но не опасно. Я могу делать свой маленький шаг вместе с ней».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'глубоко', 'смысл'],
+          themes: ['forecast', 'mistake'],
+          adaptations: {
+            смысл: 'Какое маленькое действие в сторону твоих дел или заботы о себе ты можешь сделать прямо сейчас, не дожидаясь полного исчезновения тревоги?',
+          },
+        },
+        {
+          id: 'anx-7',
+          school: 'ДПТ (DBT · Заземление через слух)',
+          title: 'Три слоя звуков вокруг',
+          action: 'Закрой или расфокусируй глаза и выдели: 1) самый близкий звук, 2) звук в комнате, 3) самый далёкий звук за окном.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус'],
+          themes: ['forecast', 'body'],
+        },
+        {
+          id: 'anx-8',
+          school: 'КПТ (Декатастрофизация при ГТР)',
+          title: 'Реалистичный план «Что я сделаю, если…»',
+          action: 'Вместо бесконечного пугающего тумана {ctx} сформулируй один конкретный шаг: «Если это случится, моим первым простым действием будет…»',
+          tags: ['лежа', 'тихо', 'глаза', 'глубоко', 'дневник', 'анализ'],
+          themes: ['forecast', 'mistake'],
+          adaptations: {
+            дневник: 'Запиши 3 коротких ответа: 1) чего я боюсь; 2) насколько это вероятно; 3) как я справлюсь, если это всё-таки произойдёт.',
+            глубоко: 'Доведи пугающую мысль до конкретного плана действий — тревога ГТР слабеет, когда вместо тумана появляется ясный шаг.',
+          },
+        },
+        {
+          id: 'anx-9',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Утяжеление стоп и таза',
+          action: 'Представь, что стопы и таз становятся тяжёлыми и плотно врастают в опору на 20 секунд, заземляя суетливую энергию {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['body'],
+        },
+        {
+          id: 'anx-10',
+          school: 'ДПТ (DBT · Умение справляться заранее)',
+          title: 'Один микро-шаг прямо сейчас',
+          action: 'Выбери самое маленькое действие на 30 секунд (глоток воды, поправить плед, открыть окно) и сделай только его, возвращая чувство контроля.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'один шаг', 'смысл'],
+          themes: ['mistake', 'forecast'],
+        },
+      ],
+
+      пустота: [
+        {
+          id: 'empty-1',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Контакт с весом и границами тела',
+          action: 'Отметь 3 точки, где тело касается опоры прямо сейчас — спина, бёдра, пятки. Не нужно «наполняться» силой — просто зафиксируй физический контакт {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['numb', 'body'],
+        },
+        {
+          id: 'empty-2',
+          school: 'ДПТ (DBT · Самоуспокоение)',
+          title: 'Сенсорный контраст: тёплое и прохладное',
+          action: 'Потри ладони друг о друга до тепла и приложи к щекам, а затем коснись прохладного предмета — мягкий сенсорный сигнал сквозь {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['numb', 'body'],
+        },
+        {
+          id: 'empty-3',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Микро-движение пальцев и суставов',
+          action: 'Медленно пошевели кончиками пальцев рук или ног, замечая сам факт живого движения и отклика тела без давления на себя.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['numb', 'body'],
+        },
+        {
+          id: 'empty-4',
+          school: 'АСТ (Принятие без оценки)',
+          title: '«Пустота — это пауза, а не исчезновение»',
+          action: 'Скажи про себя: «Сейчас внутри тихо и тускло {ctx}, это временный режим энергосбережения психики, а не навсегда».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг', 'глубоко'],
+          themes: ['numb', 'meaning'],
+        },
+        {
+          id: 'empty-5',
+          school: 'ДПТ (DBT · Маленькие приятные события)',
+          title: 'Один крошечный сенсорный якорь',
+          action: 'Сделай один глоток тёплого или прохладного напитка, понюхай знакомый аромат или завернись в плед — просто как маленькое телесное присутствие.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'один шаг'],
+          themes: ['numb', 'meaning'],
+        },
+        {
+          id: 'empty-6',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Мягкое потягивание вдоль позвоночника',
+          action: 'На вдохе слегка потянись макушкой вверх или вытяни носки стоп на 3 сек, на выдохе отпусти — 2 раза без усилия.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'один шаг'],
+          themes: ['body', 'numb'],
+        },
+        {
+          id: 'empty-7',
+          school: 'АСТ (Компас ценностей)',
+          title: 'Микро-действие по интересу или заботе (на 1%)',
+          action: 'Не жди вдохновения или ярких эмоций {ctx} — выбери одно крошечное действие на 1 минуту, которое обычно поддерживает твоё тело или пространство.',
+          tags: ['лежа', 'люди', 'тихо', 'глаза', 'глубоко', 'дневник', 'смысл'],
+          themes: ['meaning', 'numb'],
+          adaptations: {
+            смысл: 'Спроси себя: «Если бы сейчас не нужно было ничего чувствовать, какой один маленький шаг в сторону заботы о себе я бы всё равно сделала?»',
+            дневник: 'Запиши 3 простые вещи, которые обычно возвращают тебе ощущение жизни (даже на 5%), и выбери самую лёгкую на сегодня.',
+            глубоко: 'Исследуй без осуждения: после какой перегрузки или подавленной эмоции включилась эта пустота как защитный режим?',
+          },
+        },
+        {
+          id: 'empty-8',
+          school: 'ДПТ (DBT · Наблюдение за дыханием)',
+          title: 'Счёт 5 пар «вдох — выдох»',
+          action: 'Отметь про себя 5 естественных вдохов и выдохов, просто фиксируя: «Тело дышит само, мне не нужно заставлять себя что-то изображать».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус'],
+          themes: ['numb', 'body'],
+        },
+        {
+          id: 'empty-9',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Изучение одного предмета на ощупь',
+          action: 'Возьми в ладонь любой предмет рядом и 20 сек исследуй его рельеф, вес и температуру подушечками пальцев.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус', 'один шаг'],
+          themes: ['numb'],
+        },
+        {
+          id: 'empty-10',
+          school: 'КПТ / Дневник самонаблюдения',
+          title: 'Фиксация состояния без самокритики',
+          action: 'Отметь 3 нейтральных факта о своём состоянии {ctx}: уровень энергии (от 1 до 10), чего не хватает телу (вода, еда, сон, тишина) и 1 бережный шаг.',
+          tags: ['лежа', 'тихо', 'глаза', 'глубоко', 'дневник', 'анализ'],
+          themes: ['meaning', 'numb'],
+        },
+      ],
+
+      отвержение: [
+        {
+          id: 'rej-1',
+          school: 'ДПТ (DBT · Проверка фактов)',
+          title: 'Отделение факта от чтения мыслей',
+          action: 'Раздели {ctx} на 2 части: 1) голый факт (например, человек молчит или сказал коротко); 2) догадка «меня разлюбили/отвергли». Оставь только факт.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус', 'один шаг', 'анализ'],
+          themes: ['silence', 'tone', 'abandonment'],
+          adaptations: {
+            анализ: 'Задай 3 вопроса: 1) Что точно произошло? 2) Какие есть 3 другие причины поведения человека, не связанные с отвержением меня? 3) Что изменится через 24 часа?',
+            'один шаг': 'Назови про себя один голый факт без догадок о чужих мыслях.',
+          },
+        },
+        {
+          id: 'rej-2',
+          school: 'ДПТ (DBT · СТОП / Отсрочка импульса)',
+          title: 'Пауза 2 минуты перед сообщением или проверкой',
+          action: 'Не отправляй оправдания, упрёки и не проверяй сеть {ctxAction} ближайшие 2 минуты, пока укол страха отвержения острый.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['silence', 'abandonment', 'message'],
+          adaptations: {
+            руки: 'Положи телефон экраном вниз и займи руки перекатыванием предмета или сжатием ладоней.',
+          },
+        },
+        {
+          id: 'rej-3',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Тёплая ладонь на центр груди (успокоение укола стыда)',
+          action: 'Положи тёплую ладонь на грудину, где сжимается от {ctx}, и сделай 3 медленных выдоха, давая себе поддержку изнутри.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['abandonment', 'tone', 'body'],
+        },
+        {
+          id: 'rej-4',
+          school: 'КПТ (Альтернативные объяснения)',
+          title: 'Три нейтральные причины дистанции',
+          action: 'Придумай 3 реалистичные причины {ctx}, не связанные с твоей «плохостью»: усталость человека, дела, перегруз, рассеянность.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'фокус', 'анализ'],
+          themes: ['silence', 'tone'],
+        },
+        {
+          id: 'rej-5',
+          school: 'АСТ (Самосострадание и опора на себя)',
+          title: '«Моя ценность не зависит от чужой скорости ответа»',
+          action: 'Скажи про себя: «Укол страха отвержения {ctx} очень болезненный, потому что мне важна близость, но моя ценность остаётся целой прямо сейчас».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'глубоко', 'смысл'],
+          themes: ['abandonment', 'tone', 'silence'],
+          adaptations: {
+            глубоко: 'Вспомни, что у людей с ПРЛ чувствительность к дистанции обострена как радар. Признай эту боль и спроси: как ты можешь поддержать себя сама прямо сейчас?',
+            смысл: 'Сделай один маленький шаг заботы о себе (чай, плед, музыка), возвращая центр опоры внутрь себя.',
+          },
+        },
+        {
+          id: 'rej-6',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Опора спиной и расправление грудной клетки',
+          action: 'Прижмись спиной к опоре и мягко расправь плечи на вдохе — стыд и страх отвержения заставляют сжиматься, а прямая опора возвращает достоинство.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'один шаг'],
+          themes: ['body', 'abandonment'],
+        },
+        {
+          id: 'rej-7',
+          school: 'ДПТ (DBT · Противоположное действие стыду)',
+          title: 'Не прятаться и не нападать',
+          action: 'Вместо импульса исчезнуть, заблокировать или оправдываться {ctxAction} выбери спокойное нейтральное поведение и ровный тон.',
+          tags: ['лежа', 'люди', 'тихо', 'глаза', 'глубоко', 'смысл'],
+          themes: ['abandonment', 'tone'],
+        },
+        {
+          id: 'rej-8',
+          school: 'ДПТ (DBT · Сенсорное переключение)',
+          title: 'Холод на запястье и счёт пальцев',
+          action: 'Коснись прохладного предмета на 15 сек и сосчитай от 1 до 10 по касаниям пальцев, возвращая внимание из чужой головы в своё тело.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['silence', 'abandonment'],
+        },
+        {
+          id: 'rej-9',
+          school: 'КПТ / Дневник',
+          title: 'Письмо для бережного разбора укола',
+          action: 'Запиши: 1) что именно меня ранило {ctx}; 2) какую старую рану отвержения это задело; 3) как я могу позаботиться о себе, не требуя немедленного ответа извне.',
+          tags: ['лежа', 'тихо', 'глаза', 'глубоко', 'дневник', 'анализ'],
+          themes: ['abandonment', 'silence', 'tone'],
+        },
+        {
+          id: 'rej-10',
+          school: 'ДПТ (DBT · Горизонт 10 минут)',
+          title: 'Перенос решения на потом',
+          action: 'Договорись с собой: «Я не делаю глобальных выводов об отношениях прямо сейчас в пике боли — вернусь к этому, когда волна спадёт».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['abandonment', 'silence'],
+        },
+      ],
+
+      туман: [
+        {
+          id: 'fog-1',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Чёткое давление стоп или спины в опору',
+          action: 'С усилием прижми стопы к полу (или спину/затылок к кровати) на 5 сек и отпусти — возвращаем телесную границу сквозь {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['derealization', 'body'],
+        },
+        {
+          id: 'fog-2',
+          school: 'ДПТ (DBT · Сенсорное заземление)',
+          title: 'Резкий температурный сигнал (прохлада)',
+          action: 'Приложи прохладную воду, лёд, металл или влажную салфетку к запястью, шее или щеке на 15–20 сек, чтобы мягко вернуть ясность при {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'один шаг'],
+          themes: ['derealization', 'body'],
+        },
+        {
+          id: 'fog-3',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Контраст двух текстур в пальцах',
+          action: 'Потрогай по очереди что-то гладкое/твёрдое (стекло, дерево, металл) и что-то мягкое/фактурное (ткань, плед), отмечая разницу ощущений.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['derealization', 'scatter'],
+        },
+        {
+          id: 'fog-4',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Самомассаж мочек ушей и ладоней',
+          action: 'Мягко разомни подушечками пальцев мочки ушей или центр противоположной ладони 15–20 сек — это быстро включает сенсорные рецепторы.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['derealization', 'body'],
+        },
+        {
+          id: 'fog-5',
+          school: 'ДПТ (DBT · Участие в моменте)',
+          title: 'Якорь на 1 предмет и 1 звук',
+          action: 'Не перегружай мозг списком из 10 вещей: выбери ровно один предмет перед глазами и один звук вокруг на 15 сек.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'фокус', 'один шаг'],
+          themes: ['scatter', 'derealization'],
+          adaptations: {
+            глаза: 'Если глаза закрыты — выбери только один звук в комнате и одну точку контакта тела.',
+          },
+        },
+        {
+          id: 'fog-6',
+          school: 'АСТ / Бережная нормализация',
+          title: '«Туман — это защитный фильтр от перегрузки»',
+          action: 'Скажи про себя: «Психика приглушила громкость после перенапряжения {ctx}. Я в безопасности, туман рассеется постепенно без насилия над собой».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг', 'глубоко'],
+          themes: ['derealization', 'scatter'],
+          adaptations: {
+            глубоко: 'Отследи без паники: какое перенапряжение (эмоциональное, сенсорное или тревожное) предшествовало уходу в «туман»?',
+          },
+        },
+        {
+          id: 'fog-7',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Медленный поворот головы и поиск линии горизонта',
+          action: 'Очень плавно поверни голову влево и вправо, отмечая 2 знакомых ориентира в пространстве, чтобы вернуть ощущение «я здесь».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'один шаг'],
+          themes: ['derealization', 'scatter'],
+        },
+        {
+          id: 'fog-8',
+          school: 'ДПТ (DBT · Простые факты ориентации)',
+          title: '3 якоря реальности: кто, где, когда',
+          action: 'Проговори про себя 3 простых факта: какое сегодня число/день недели, где ты сейчас находишься и что перед тобой лежит.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'фокус', 'анализ'],
+          themes: ['derealization', 'scatter'],
+        },
+        {
+          id: 'fog-9',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Ритмичное похлопывание по предплечьям',
+          action: 'Легко и ритмично похлопай ладонями по своим предплечьям или бёдрам 15 сек, ощущая плотность и контур собственного тела.',
+          tags: ['лежа', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['body', 'derealization'],
+        },
+        {
+          id: 'fog-10',
+          school: 'КПТ / Дневник возвращения фокуса',
+          title: 'Выбор одного микро-приоритета на ближайший час',
+          action: 'Когда туман чуть прояснится, выпиши или отметь всего 1 простое дело (или отдых) на ближайший час, отложив всё второстепенное.',
+          tags: ['лежа', 'тихо', 'глаза', 'глубоко', 'дневник', 'смысл'],
+          themes: ['scatter'],
+        },
+      ],
+
+      накрутка: [
+        {
+          id: 'loop-1',
+          school: 'АСТ (Когнитивное разделение)',
+          title: 'Называние пластинки: «Снова крутится сценарий…»',
+          action: 'Вместо спора с мыслями {ctx} назови этот трек вслух или про себя: «А, это знакомая пластинка тревожного мозга "а что если…" — я её уже слышала».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус', 'один шаг'],
+          themes: ['rumination', 'sleep'],
+        },
+        {
+          id: 'loop-2',
+          school: 'КПТ (Время для беспокойства)',
+          title: 'Контейнер «Отложить на завтра на 15 минут»',
+          action: 'Договорись с собой: «Я не решаю вопрос {ctx} прямо сейчас в режиме бесконечного круга — переношу его в специальное окно завтра на 15 минут».',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг', 'дневник'],
+          themes: ['rumination', 'sleep'],
+          adaptations: {
+            дневник: 'Запиши тему накрутки одной строкой на лист, закрой тетрадь и скажи себе: «Теперь это хранится на бумаге, голове держать не нужно».',
+          },
+        },
+        {
+          id: 'loop-3',
+          school: 'ДПТ (DBT · Отвлечение с АБВГД)',
+          title: 'Когнитивный перехват: категория от А до Я',
+          action: 'Чтобы прервать мысленную жвачку {ctx}, быстро подбери по одному слову из нейтральной темы (города, еда, животные) на буквы А, Б, В, Г, Д, Е.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'фокус'],
+          themes: ['rumination', 'sleep'],
+        },
+        {
+          id: 'loop-4',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Перевод внимания из головы в кончики пальцев',
+          action: 'Соедини подушечки пальцев обеих рук и 20 сек следи только за лёгкой пульсацией в местах касания, забирая энергию из мысленного круга {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус', 'один шаг'],
+          themes: ['rumination', 'sleep', 'body'],
+        },
+        {
+          id: 'loop-5',
+          school: 'КПТ (Фильтр контроля)',
+          title: 'Разделение: «В моей власти / вне моей власти»',
+          action: 'Проведи черту в ситуации {ctx}: 1) есть ли конкретный шаг, который я могу сделать прямо сейчас? Если да — сделай 1 шаг; если нет — отпусти руль.',
+          tags: ['лежа', 'люди', 'тихо', 'глаза', 'глубоко', 'дневник', 'анализ', 'смысл'],
+          themes: ['rumination'],
+          adaptations: {
+            анализ: 'Выдели 2 списка: что зависит от тебя на 100% прямо сейчас, и что зависит от других людей или будущего.',
+            глубоко: 'Тревога при ГТР пытается контролировать неконтролируемое через прокручивание. Найди 1 точку реального влияния и отпусти остальное.',
+          },
+        },
+        {
+          id: 'loop-6',
+          school: 'ДПТ (DBT · Парное дыхание и счёт)',
+          title: 'Обратный отсчёт выдохов от 10 до 1',
+          action: 'Считай выдохи в обратном порядке от 10 до 1; если мысль {ctx} вклинилась — мягко вернись к предыдущей цифре без злости.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'фокус'],
+          themes: ['sleep', 'rumination'],
+        },
+        {
+          id: 'loop-7',
+          school: 'Телесно-ориентированная терапия',
+          title: 'Расслабление межбровья и мышц вокруг глаз',
+          action: 'Разгладь лоб, опусти брови и позволь глазным яблокам стать мягкими и тяжёлыми на 15 сек — физически выключаем режим сканирования угроз {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'силы ноль', 'один шаг'],
+          themes: ['sleep', 'body'],
+        },
+        {
+          id: 'loop-8',
+          school: 'АСТ (Возврат в текущий момент)',
+          title: 'Пять касаний ткани или опоры',
+          action: 'Медленно проведи пальцами по ткани одежды, одеяла или столу 5 раз, отмечая реальный мир здесь и сейчас вместо воображаемых диалогов {ctx}.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'руки', 'глаза', 'фокус'],
+          themes: ['rumination', 'sleep'],
+        },
+        {
+          id: 'loop-9',
+          school: 'КПТ (Проверка пользы руминации)',
+          title: 'Вопрос: «Дал ли 10-й круг прокручивания новое решение?»',
+          action: 'Спроси себя честно: «Прокручивание {ctx} сейчас приближает меня к решению или просто выматывает нервную систему?» Разреши себе закрыть вкладку.',
+          tags: ['лежа', 'люди', 'тихо', 'быстро', 'глаза', 'анализ', 'смысл'],
+          themes: ['rumination'],
+        },
+        {
+          id: 'loop-10',
+          school: 'КПТ / Дневник выгрузки перед сном или отдыхом',
+          title: 'Выгрузка всех «а что если…» на бумагу',
+          action: 'Выпиши списком все крутящиеся мысли {ctx} за 2–3 минуты, а напротив каждой поставь пометку: «решаю завтра» или «не требует действия сейчас».',
+          tags: ['лежа', 'тихо', 'глаза', 'глубоко', 'дневник', 'анализ'],
+          themes: ['sleep', 'rumination'],
+        },
+      ],
+    };
+
+    // Метаданные основных команд
+    const MAIN_COMMANDS = [
+      {
+        id: 'ярость',
+        label: 'ярость',
+        hint: 'Сильная злость, взрывной импульс',
+        pillBg: 'bg-rose-100 text-rose-800 border-rose-200',
+        barColor: 'bg-rose-500',
+      },
+      {
+        id: 'чб',
+        label: 'чб',
+        hint: 'Зацикливание на «всё или ничего» / крайностях',
+        pillBg: 'bg-violet-100 text-violet-900 border-violet-200',
+        barColor: 'bg-violet-700',
+      },
+      {
+        id: 'истерика',
+        label: 'истерика',
+        hint: 'Острый срыв или тяжёлая грусть/боль, когда разрывает изнутри',
+        pillBg: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        barColor: 'bg-indigo-500',
+      },
+      {
+        id: 'тревога',
+        label: 'тревога',
+        hint: 'Тревожная волна или приступ тревожности (с учётом ГТР)',
+        pillBg: 'bg-purple-100 text-purple-800 border-purple-200',
+        barColor: 'bg-purple-500',
+      },
+      {
+        id: 'пустота',
+        label: 'пустота',
+        hint: 'Внутренняя пустота, «меня нет», потеря опоры и интереса',
+        pillBg: 'bg-slate-100 text-slate-800 border-slate-200',
+        barColor: 'bg-slate-500',
+      },
+      {
+        id: 'отвержение',
+        label: 'отвержение',
+        hint: 'Страх брошенности, ощущение что отдалились/обидели, укол стыда',
+        pillBg: 'bg-pink-100 text-pink-800 border-pink-200',
+        barColor: 'bg-pink-500',
+      },
+      {
+        id: 'туман',
+        label: 'туман',
+        hint: 'Диссоциация, отстранённость, «как в стекле» или рассеянность',
+        pillBg: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
+        barColor: 'bg-fuchsia-500',
+      },
+      {
+        id: 'накрутка',
+        label: 'накрутка',
+        hint: 'Перебор «а что если…», прокручивание сценариев по кругу (ГТР)',
+        pillBg: 'bg-amber-100 text-amber-800 border-amber-200',
+        barColor: 'bg-amber-500',
+      },
+    ];
+
+    // Метаданные дополнительных команд
+    const EXTRA_MODIFIERS = [
+      { id: 'лежа', label: 'лежа', hint: 'Упражнение лёжа / нет сил вставать', group: 'quick' },
+      { id: 'люди', label: 'люди', hint: 'Рядом кто-то есть, нужно незаметно', group: 'quick' },
+      { id: 'тихо', label: 'тихо', hint: 'Без шума и громких действий', group: 'quick' },
+      { id: 'быстро', label: 'быстро', hint: 'На 30–60 секунд', group: 'quick' },
+      { id: 'руки', label: 'руки', hint: 'Занять руки / что-то покрутить или сжать', group: 'quick' },
+      { id: 'глаза', label: 'глаза', hint: 'С закрытыми глазами или без экрана и чтения', group: 'quick' },
+      { id: 'силы ноль', label: 'силы ноль', hint: 'Минимум усилий и движений, когда батарейка на нуле', group: 'quick' },
+      { id: 'фокус', label: 'фокус', hint: 'Удержать внимание через счёт, ритм или якорь', group: 'quick' },
+      { id: 'один шаг', label: 'один шаг', hint: 'Одно самое простое действие прямо сейчас', group: 'quick' },
+      { id: 'глубоко', label: 'глубоко', hint: 'Развёрнутая проработка с рефлексией, когда есть время и силы', group: 'deep' },
+      { id: 'дневник', label: 'дневник', hint: 'Письменная выгрузка и структурирование мыслей на бумаге/в заметках', group: 'deep' },
+      { id: 'анализ', label: 'анализ', hint: 'Разбор триггера, фактов, уязвимости и автоматических мыслей', group: 'deep' },
+      { id: 'смысл', label: 'смысл', hint: 'Опора на ценности, самосострадание и выбор осознанного шага (АСТ)', group: 'deep' },
+    ];
+
+    // Контекстные теги деталей под каждое состояние
+    const STATE_DETAIL_CHIPS = {
+      ярость: [
+        'на человека',
+        'на себя',
+        'из-за мелочи',
+        'хочется написать резкое',
+        'всё бесит',
+        'сжимает челюсть и кулаки',
+      ],
+      чб: [
+        'всё провал',
+        'идеал или никак',
+        'человек плохой/хороший',
+        'одна ошибка = конец',
+        'нет середины',
+      ],
+      истерика: [
+        'слёзы не остановить',
+        'разрывает изнутри',
+        'трясёт',
+        'не хватает воздуха',
+        'тяжёлая грусть и боль',
+      ],
+      тревога: [
+        'ком в горле / сердце',
+        'жду плохого',
+        'не могу расслабиться',
+        'страх ошибки',
+        'мандраж в теле',
+      ],
+      пустота: [
+        'ничего не чувствую',
+        'скука и тоска',
+        'не знаю чего хочу',
+        'будто меня нет',
+        'всё тусклое',
+      ],
+      отвержение: [
+        'долго не отвечают',
+        'холодный тон',
+        'страх что бросят',
+        'обида и укол стыда',
+        'хочется оправдаться или исчезнуть',
+      ],
+      туман: [
+        'нереальность',
+        'тяжёлая голова',
+        'выпал(а) из момента',
+        'как за стеклом',
+        'трудно собрать мысли',
+      ],
+      накрутка: [
+        'прокручиваю диалог',
+        'сценарии в голове',
+        'не уснуть',
+        'а что если…',
+        'не могу отпустить тему',
+      ],
+    };
+
+    // Семантические правила для персонализации упражнений
+    const DETAIL_SEMANTIC_RULES = [
+      {
+        id: 'impulse_message',
+        patterns: [/написат/i, /сообщен/i, /резк/i, /отправит/i, /ответит/i, /телефон/i, /чат/i],
+        themes: ['message', 'impulse', 'person'],
+        personalStep: (ctx) => `Поскольку в ситуации «${ctx}» есть импульс сразу написать или ответить — сначала 2 минуты без отправки сообщений.`,
+      },
+      {
+        id: 'person_conflict',
+        patterns: [/на человека/i, /ссор/i, /конфликт/i, /обид/i, /накрич/i, /партнер/i, /друг/i, /мама/i, /коллег/i],
+        themes: ['person', 'impulse', 'tone'],
+        personalStep: (ctx) => `В фокусе ситуации «${ctx}»: отдели поведение другого человека от своей ценности и дай себе паузу перед диалогом.`,
+      },
+      {
+        id: 'self_criticism',
+        patterns: [/на себя/i, /ошибк/i, /провал/i, /стыд/i, /виноват/i, /плох/i, /идеал/i],
+        themes: ['self', 'fail', 'mistake'],
+        personalStep: (ctx) => `По поводу «${ctx}»: отдели один конкретный эпизод или ошибку от оценки себя как личности целиком.`,
+      },
+      {
+        id: 'body_somatic',
+        patterns: [/горл/i, /сердц/i, /воздух/i, /тряс/i, /мандраж/i, /челюст/i, /кулак/i, /расслаб/i, /голов/i],
+        themes: ['body', 'breath'],
+        personalStep: (ctx) => `Телесный акцент под «${ctx}»: сначала смягчи физический зажим через выдох и опору, и только потом разбирай мысли.`,
+      },
+      {
+        id: 'abandonment_silence',
+        patterns: [/не отвеча/i, /тон/i, /брос/i, /отдали/i, /исчезнут/i, /оправд/i],
+        themes: ['silence', 'tone', 'abandonment'],
+        personalStep: (ctx) => `Для триггера «${ctx}»: зафиксируй только наблюдаемый факт (пауза/тон), не дорисовывая приговор «меня отвергли».`,
+      },
+      {
+        id: 'rumination_sleep',
+        patterns: [/диалог/i, /сценари/i, /уснут/i, /ноч/i, /что если/i, /отпустит/i, /прокручива/i],
+        themes: ['rumination', 'sleep'],
+        personalStep: (ctx) => `Чтобы остановить круг «${ctx}»: перенеси эту тему на завтра или на бумагу, а прямо сейчас верни внимание в тело.`,
+      },
+      {
+        id: 'numb_derealization',
+        patterns: [/нереальн/i, /стекл/i, /выпал/i, /не чувств/i, /меня нет/i, /тускл/i, /разрывает/i, /слёз/i],
+        themes: ['derealization', 'numb', 'pain', 'tears'],
+        personalStep: (ctx) => `Бережный акцент для «${ctx}»: не требуй от себя резкого подъёма — достаточно одного устойчивого физического якоря.`,
+      },
+    ];
+
+    const OUTCOME_OPTIONS = [
+      { id: 'relieved', label: 'Да, отпустило', sub: 'Пик спал, состояние удалось купировать', relieved: true, defaultRating: 5 },
+      { id: 'better', label: 'Стало легче', sub: 'Накал заметно снизился, можно выдохнуть', relieved: true, defaultRating: 4 },
+      { id: 'partial', label: 'Частично', sub: 'Немного отпустило, но волна ещё рядом', relieved: false, defaultRating: 3 },
+      { id: 'not_yet', label: 'Не помогло, но стоп', sub: 'Пока не отпустило, делаю паузу', relieved: false, defaultRating: 2 },
+    ];
+
+    // Ключи хранения в localStorage с полной изоляцией по профилям пользователей
+    const USERS_KEY = 'sr_users_registry_v2';
+    const ACTIVE_USER_KEY = 'sr_active_user_id_v2';
+    const FEEDBACK_KEY = 'sr_developer_feedback_v2';
+    const GUEST_ID = 'guest';
+
+    function loadUsers() {
+      try {
+        const raw = localStorage.getItem(USERS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveUsers(users) {
+      try {
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      } catch (e) {
+        console.error('Ошибка сохранения профилей:', e);
+      }
+    }
+
+    function loadActiveUserId() {
+      try {
+        return localStorage.getItem(ACTIVE_USER_KEY) || GUEST_ID;
+      } catch (e) {
+        return GUEST_ID;
+      }
+    }
+
+    function saveActiveUserId(userId) {
+      try {
+        localStorage.setItem(ACTIVE_USER_KEY, userId);
+      } catch (e) {
+        console.error('Ошибка сохранения активного пользователя:', e);
+      }
+    }
+
+    function getUserStorageKey(suffix, userId = state.currentUserId) {
+      return `sr_user_${userId || GUEST_ID}_${suffix}`;
+    }
+
+    function loadLogsForUser(userId) {
+      try {
+        const raw = localStorage.getItem(getUserStorageKey('logs_v2', userId));
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveLogsForUser(logs, userId = state.currentUserId) {
+      try {
+        localStorage.setItem(getUserStorageKey('logs_v2', userId), JSON.stringify(logs));
+      } catch (err) {
+        console.error('Ошибка сохранения статистики:', err);
+      }
+    }
+
+    function loadSeenPhrases(categoryKey, userId = state.currentUserId) {
+      try {
+        const raw = localStorage.getItem(getUserStorageKey(`phrases_${categoryKey}`, userId));
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSeenPhrases(categoryKey, ids, userId = state.currentUserId) {
+      try {
+        localStorage.setItem(getUserStorageKey(`phrases_${categoryKey}`, userId), JSON.stringify(ids));
+      } catch (e) {
+        console.error('Ошибка сохранения показанных фраз:', e);
+      }
+    }
+
+    /**
+     * Выбирает неповторяющуюся мотивационную фразу для текущего пользователя.
+     */
+    function pickNonRepeatingMotivation(userId = state.currentUserId) {
+      let seen = loadSeenPhrases('start_motivations', userId);
+      let available = START_MOTIVATIONS.filter((item) => !seen.includes(item.id));
+      if (available.length === 0) {
+        const lastId = seen[seen.length - 1];
+        available = START_MOTIVATIONS.filter((item) => item.id !== lastId);
+        seen = lastId ? [lastId] : [];
+      }
+      const chosen = available[Math.floor(Math.random() * available.length)] || START_MOTIVATIONS[0];
+      saveSeenPhrases('start_motivations', [...seen, chosen.id], userId);
+      return chosen;
+    }
+
+    /**
+     * Выбирает неповторяющееся поддерживающее сообщение после упражнений под оценку 1..5.
+     */
+    function pickNonRepeatingPostSupport(rating, userId = state.currentUserId) {
+      const tier = rating <= 2 ? 'low' : rating === 3 ? 'mid' : 'high';
+      const pool = POST_PRACTICE_SUPPORT[tier];
+      const storageCat = `post_support_${tier}`;
+      let seen = loadSeenPhrases(storageCat, userId);
+      let available = pool.filter((item) => !seen.includes(item.id));
+      if (available.length === 0) {
+        const lastId = seen[seen.length - 1];
+        available = pool.filter((item) => item.id !== lastId);
+        seen = lastId ? [lastId] : [];
+      }
+      const chosen = available[Math.floor(Math.random() * available.length)] || pool[0];
+      saveSeenPhrases(storageCat, [...seen, chosen.id], userId);
+      return chosen;
+    }
+
+    function loadFeedbackHistory() {
+      try {
+        const raw = localStorage.getItem(FEEDBACK_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveFeedbackHistory(items) {
+      try {
+        localStorage.setItem(FEEDBACK_KEY, JSON.stringify(items));
+      } catch (e) {
+        console.error('Ошибка сохранения отзывов:', e);
+      }
+    }
+
+    function toLocalDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /**
+     * Загружает дневную историю показанных упражнений (изолированно для каждого пользователя).
+     */
+    function loadDailySeenMap(userId = state.currentUserId) {
+      const todayKey = toLocalDateKey(new Date());
+      try {
+        const raw = localStorage.getItem(getUserStorageKey('daily_seen_v2', userId));
+        if (!raw) return { dateKey: todayKey, byState: {} };
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.dateKey !== todayKey || typeof parsed.byState !== 'object') {
+          return { dateKey: todayKey, byState: {} };
+        }
+        return parsed;
+      } catch (err) {
+        return { dateKey: todayKey, byState: {} };
+      }
+    }
+
+    function markExercisesSeenToday(stateId, exerciseIds, userId = state.currentUserId) {
+      if (!stateId || !Array.isArray(exerciseIds) || exerciseIds.length === 0) return;
+      const store = loadDailySeenMap(userId);
+      const prev = Array.isArray(store.byState[stateId]) ? store.byState[stateId] : [];
+      const poolSize = (EXERCISE_BANK[stateId] || []).length;
+
+      let merged = [...new Set([...prev, ...exerciseIds])];
+      if (poolSize > 0 && merged.length >= poolSize) {
+        merged = [...exerciseIds];
+      }
+
+      store.byState[stateId] = merged;
+      try {
+        localStorage.setItem(getUserStorageKey('daily_seen_v2', userId), JSON.stringify(store));
+      } catch (err) {
+        console.error('Ошибка сохранения дневной истории упражнений:', err);
+      }
+    }
+
+    function formatRussianDate(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const months = [
+        'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+        'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+      ];
+      return `${d} ${months[m - 1]} ${y}`;
+    }
+
+    // Инициализация пользователей и текущего профиля
+    const initialUsers = loadUsers();
+    let initialUserId = loadActiveUserId();
+    if (initialUserId !== GUEST_ID && !initialUsers.some((u) => u.id === initialUserId)) {
+      initialUserId = GUEST_ID;
+      saveActiveUserId(GUEST_ID);
+    }
+
+    /**
+     * Глобальное состояние приложения.
+     */
+    const state = {
+      users: initialUsers,
+      currentUserId: initialUserId,
+      view: 'practice', // 'practice' | 'stats'
+      step: 'start', // 'start' | 'main' | 'extras' | 'details' | 'exercises' | 'aftercare'
+      mainCommand: null,
+      extras: [],
+      detailChips: [],
+      detailNote: '',
+      batchOffset: 0,
+      sessionSeed: Math.floor(Math.random() * 100000),
+      lastCommittedBatchKey: null,
+      currentMotivation: pickNonRepeatingMotivation(initialUserId),
+      lastAftercareData: null,
+      // Модальное окно "Стоп"
+      stopModalOpen: false,
+      selectedOutcome: 'relieved',
+      selectedRating: 5,
+      // Модальное окно профиля
+      profileModalOpen: false,
+      profileTab: 'switch', // 'switch' | 'register'
+      pendingLoginUserId: null,
+      profileError: '',
+      // Модальное окно обратной связи
+      feedbackModalOpen: false,
+      feedbackCategory: 'idea',
+      feedbackAppRating: 5,
+      feedbackText: '',
+      feedbackContact: '',
+      feedbackHistory: loadFeedbackHistory(),
+      // Статистика
+      statsPeriod: 'month',
+      calendarYear: new Date().getFullYear(),
+      calendarMonth: new Date().getMonth(),
+      selectedDayKey: toLocalDateKey(new Date()),
+      logs: loadLogsForUser(initialUserId),
+    };
+
+    function getCurrentUser() {
+      if (state.currentUserId === GUEST_ID) {
+        return { id: GUEST_ID, name: 'Гость', pin: '' };
+      }
+      return state.users.find((u) => u.id === state.currentUserId) || { id: GUEST_ID, name: 'Гость', pin: '' };
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2800);
+    }
+
+    function switchActiveUser(targetUserId) {
+      state.currentUserId = targetUserId;
+      saveActiveUserId(targetUserId);
+      state.logs = loadLogsForUser(targetUserId);
+      state.currentMotivation = pickNonRepeatingMotivation(targetUserId);
+      state.step = 'start';
+      state.view = 'practice';
+      state.mainCommand = null;
+      state.extras = [];
+      state.detailChips = [];
+      state.detailNote = '';
+      state.batchOffset = 0;
+      state.lastCommittedBatchKey = null;
+      state.lastAftercareData = null;
+      state.pendingLoginUserId = null;
+      state.profileError = '';
+      closeProfileModal();
+      render();
+      const u = getCurrentUser();
+      showToast(`Профиль: ${u.name}`);
+    }
+
+    function refreshStartMotivation() {
+      state.currentMotivation = pickNonRepeatingMotivation(state.currentUserId);
+      render();
+    }
+
+    function switchView(targetView) {
+      state.view = targetView;
+      if (targetView === 'stats') {
+        const now = new Date();
+        state.calendarYear = now.getFullYear();
+        state.calendarMonth = now.getMonth();
+        state.selectedDayKey = toLocalDateKey(now);
+      }
+      render();
+    }
+
+    function resetToStart(refreshPhrase = true) {
+      state.view = 'practice';
+      state.step = 'start';
+      state.mainCommand = null;
+      state.extras = [];
+      state.detailChips = [];
+      state.detailNote = '';
+      state.batchOffset = 0;
+      state.lastCommittedBatchKey = null;
+      state.stopModalOpen = false;
+      if (refreshPhrase) {
+        state.currentMotivation = pickNonRepeatingMotivation(state.currentUserId);
+      }
+      render();
+    }
+
+    function goToMainCommands() {
+      state.view = 'practice';
+      state.step = 'main';
+      state.extras = [];
+      state.detailChips = [];
+      state.detailNote = '';
+      state.batchOffset = 0;
+      state.lastCommittedBatchKey = null;
+      render();
+    }
+
+    function selectMainCommand(commandId) {
+      state.mainCommand = commandId;
+      state.extras = [];
+      state.detailChips = [];
+      state.detailNote = '';
+      state.batchOffset = 0;
+      state.sessionSeed = (Date.now() + Math.floor(Math.random() * 9999)) % 1000000;
+      state.lastCommittedBatchKey = null;
+      state.step = 'extras';
+      render();
+    }
+
+    function toggleExtraModifier(modId) {
+      const idx = state.extras.indexOf(modId);
+      if (idx === -1) {
+        state.extras.push(modId);
+      } else {
+        state.extras.splice(idx, 1);
+      }
+      state.batchOffset = 0;
+      state.lastCommittedBatchKey = null;
+      render();
+    }
+
+    function goToDetailsStep(clearExtras = false) {
+      if (clearExtras) {
+        state.extras = [];
+      }
+      state.batchOffset = 0;
+      state.lastCommittedBatchKey = null;
+      state.step = 'details';
+      render();
+    }
+
+    function toggleDetailChip(chipText) {
+      const idx = state.detailChips.indexOf(chipText);
+      if (idx === -1) {
+        state.detailChips.push(chipText);
+      } else {
+        state.detailChips.splice(idx, 1);
+      }
+      state.batchOffset = 0;
+      state.lastCommittedBatchKey = null;
+      render();
+    }
+
+    function openExercises(clearDetails = false) {
+      if (clearDetails) {
+        state.detailChips = [];
+        state.detailNote = '';
+      }
+      state.batchOffset = 0;
+      state.lastCommittedBatchKey = null;
+      state.step = 'exercises';
+      render();
+    }
+
+    function cycleExercisesWithNo() {
+      state.batchOffset += 1;
+      state.lastCommittedBatchKey = null;
+      render();
+    }
+
+    function getCombinedDetailsText() {
+      const parts = [...state.detailChips];
+      const trimmed = (state.detailNote || '').trim();
+      if (trimmed) {
+        parts.push(trimmed);
+      }
+      return parts.join(' • ');
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function openStopModal() {
+      state.stopModalOpen = true;
+      state.selectedOutcome = 'relieved';
+      state.selectedRating = 5;
+      renderStopModal();
+    }
+
+    function closeStopModal() {
+      state.stopModalOpen = false;
+      document.getElementById('stop-modal').classList.add('hidden');
+    }
+
+    /**
+     * Сохраняет сессию в статистику текущего профиля и переводит на экран мягкой поддержки.
+     */
+    function saveCompletedSession() {
+      const now = new Date();
+      const outcomeMeta = OUTCOME_OPTIONS.find((o) => o.id === state.selectedOutcome) || OUTCOME_OPTIONS[0];
+      const detailsSummary = getCombinedDetailsText();
+      const entry = {
+        id: 'log-' + now.getTime() + '-' + Math.random().toString(36).slice(2, 6),
+        timestamp: now.toISOString(),
+        dateKey: toLocalDateKey(now),
+        timeStr: now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+        stateId: state.mainCommand,
+        extras: [...state.extras],
+        detailChips: [...state.detailChips],
+        detailNote: (state.detailNote || '').trim(),
+        detailsSummary,
+        setsViewed: state.batchOffset + 1,
+        outcomeId: outcomeMeta.id,
+        outcomeLabel: outcomeMeta.label,
+        relieved: outcomeMeta.relieved,
+        rating: state.selectedRating,
+      };
+
+      state.logs.unshift(entry);
+      saveLogsForUser(state.logs, state.currentUserId);
+
+      const supportMessage = pickNonRepeatingPostSupport(state.selectedRating, state.currentUserId);
+      state.lastAftercareData = {
+        stateId: state.mainCommand,
+        outcomeLabel: outcomeMeta.label,
+        relieved: outcomeMeta.relieved,
+        rating: state.selectedRating,
+        support: supportMessage,
+      };
+
+      closeStopModal();
+      state.step = 'aftercare';
+      render();
+      showToast('Записано в статистику');
+    }
+
+    function clearAllLogs() {
+      state.logs = [];
+      saveLogsForUser(state.logs, state.currentUserId);
+      render();
+      showToast('История очищена');
+    }
+
+    function seedDemoData() {
+      const now = new Date();
+      const samples = [
+        { daysAgo: 0, hour: 10, min: 15, stateId: 'тревога', extras: ['тихо', 'быстро'], detailsSummary: 'ком в горле / сердце • перед звонком', outcomeId: 'relieved', rating: 5 },
+        { daysAgo: 0, hour: 16, min: 40, stateId: 'накрутка', extras: ['руки', 'фокус'], detailsSummary: 'прокручиваю диалог', outcomeId: 'better', rating: 4 },
+        { daysAgo: 1, hour: 21, min: 10, stateId: 'истерика', extras: ['лежа', 'силы ноль'], detailsSummary: 'разрывает изнутри • устала за день', outcomeId: 'relieved', rating: 5 },
+        { daysAgo: 2, hour: 14, min: 20, stateId: 'ярость', extras: ['руки', 'люди'], detailsSummary: 'на человека • хотелось написать резкое', outcomeId: 'better', rating: 4 },
+        { daysAgo: 3, hour: 18, min: 5, stateId: 'чб', extras: ['один шаг'], detailsSummary: 'всё провал', outcomeId: 'relieved', rating: 5 },
+        { daysAgo: 5, hour: 22, min: 30, stateId: 'отвержение', extras: ['лежа', 'тихо'], detailsSummary: 'долго не отвечают', outcomeId: 'partial', rating: 3 },
+        { daysAgo: 6, hour: 12, min: 50, stateId: 'туман', extras: ['быстро', 'глаза'], detailsSummary: 'как за стеклом', outcomeId: 'better', rating: 4 },
+        { daysAgo: 9, hour: 19, min: 15, stateId: 'пустота', extras: ['лежа', 'силы ноль'], detailsSummary: 'ничего не чувствую', outcomeId: 'better', rating: 4 },
+        { daysAgo: 12, hour: 11, min: 45, stateId: 'тревога', extras: ['люди', 'тихо'], detailsSummary: 'жду плохого', outcomeId: 'relieved', rating: 5 },
+        { daysAgo: 15, hour: 17, min: 0, stateId: 'ярость', extras: ['быстро'], detailsSummary: 'из-за мелочи', outcomeId: 'relieved', rating: 5 },
+      ];
+
+      const generated = samples.map((s, idx) => {
+        const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - s.daysAgo, s.hour, s.min);
+        const out = OUTCOME_OPTIONS.find((o) => o.id === s.outcomeId) || OUTCOME_OPTIONS[0];
+        return {
+          id: 'demo-' + idx + '-' + dt.getTime(),
+          timestamp: dt.toISOString(),
+          dateKey: toLocalDateKey(dt),
+          timeStr: `${String(s.hour).padStart(2, '0')}:${String(s.min).padStart(2, '0')}`,
+          stateId: s.stateId,
+          extras: s.extras,
+          detailsSummary: s.detailsSummary || '',
+          setsViewed: 1,
+          outcomeId: out.id,
+          outcomeLabel: out.label,
+          relieved: out.relieved,
+          rating: s.rating,
+        };
+      });
+
+      state.logs = [...generated, ...state.logs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      saveLogsForUser(state.logs, state.currentUserId);
+      render();
+      showToast('Демо-записи добавлены');
+    }
+
+    function getMatchedSemanticRules() {
+      const combined = getCombinedDetailsText().toLowerCase();
+      if (!combined) return [];
+      return DETAIL_SEMANTIC_RULES.filter((rule) =>
+        rule.patterns.some((rx) => rx.test(combined))
+      );
+    }
+
+    function pseudoRandomRank(idStr, seed) {
+      let hash = seed || 1;
+      for (let i = 0; i < idStr.length; i++) {
+        hash = (hash * 31 + idStr.charCodeAt(i)) % 1000003;
+      }
+      return (hash % 1000) / 1000;
+    }
+
+    function buildPersonalizedExercise(item, activeExtras, matchedRules, hasDetailMatch) {
+      const rawDetails = getCombinedDetailsText();
+      const shortDetails = rawDetails.length > 90 ? rawDetails.slice(0, 87) + '…' : rawDetails;
+
+      let personalizedAction = item.action;
+      if (shortDetails) {
+        personalizedAction = personalizedAction
+          .replace(/\{ctx\}/g, `по поводу «${shortDetails}»`)
+          .replace(/\{ctxAction\}/g, `в ситуации «${shortDetails}»`);
+      } else {
+        personalizedAction = personalizedAction
+          .replace(/\s*\{ctx\}/g, '')
+          .replace(/\s*\{ctxAction\}/g, '');
+      }
+
+      const notes = [];
+
+      if (shortDetails && hasDetailMatch) {
+        const primaryRule = matchedRules[0];
+        if (primaryRule && typeof primaryRule.personalStep === 'function') {
+          notes.push(primaryRule.personalStep(shortDetails));
+        } else {
+          notes.push(`Индивидуальный акцент под «${shortDetails}»: держи в фокусе именно эту ситуацию и не распыляйся на постороннее.`);
+        }
+      }
+
+      if (item.adaptations) {
+        for (const mod of activeExtras) {
+          if (item.adaptations[mod]) {
+            notes.push(item.adaptations[mod]);
+          }
+        }
+      }
+
+      if (activeExtras.includes('лежа') && /встань|вставать|стой|стол/i.test(personalizedAction) && !item.adaptations?.лежа) {
+        notes.push('Выполняй лёжа: замени опору на пол или стол на контакт с кроватью или стеной рядом.');
+      }
+
+      if ((activeExtras.includes('люди') || activeExtras.includes('тихо')) && !notes.some((n) => /тихо|бесшум|незамет/i.test(n))) {
+        if (activeExtras.includes('люди')) {
+          notes.push('Делай плавно и незаметно для окружающих.');
+        } else if (activeExtras.includes('тихо')) {
+          notes.push('Следи, чтобы действие оставалось тихим и без лишнего шума.');
+        }
+      }
+
+      if (activeExtras.includes('быстро') && !/сек|секунд|минуту|1 мин/i.test(personalizedAction)) {
+        notes.push('Уложись в 30–60 секунд без спешки.');
+      }
+
+      if (activeExtras.includes('руки') && !/ладон|пальц|кулак|рук|предмет/i.test(personalizedAction)) {
+        notes.push('Подключи руки: мягко сомкни ладони или проведи пальцами по опоре.');
+      }
+
+      if (activeExtras.includes('глаза') && !notes.some((n) => /глаз|закрой/i.test(n))) {
+        notes.push('Можно выполнять с закрытыми глазами или не глядя в экран.');
+      }
+
+      if (activeExtras.includes('силы ноль') && !notes.some((n) => /усил|один|два|2 цикла|не вставай/i.test(n))) {
+        notes.push('Снизь порог усилия до минимума: сделай ровно столько, сколько позволяет текущий заряд.');
+      }
+
+      if (activeExtras.includes('фокус') && !notes.some((n) => /считай|посчитай|ритм|якорь|проговаривай|цифр/i.test(n))) {
+        notes.push('Удерживай внимание на счёте или ритме каждого движения, не отвлекаясь.');
+      }
+
+      if (activeExtras.includes('один шаг') && !notes.some((n) => /только один|один шаг|просто/i.test(n))) {
+        notes.push('Ограничься одним самым простым шагом прямо сейчас, без продолжения.');
+      }
+
+      if (activeExtras.includes('глубоко') && !item.adaptations?.глубоко) {
+        notes.push(
+          shortDetails
+            ? `Глубокий разбор по «${shortDetails}»: не торопись, отследи телесный отклик, потребность под этой эмоцией и выбери осознанный следующий шаг.`
+            : 'Глубокий разбор: дай себе 3–5 минут, отследи телесный отклик и сформулируй, какая потребность стоит за этим состоянием.'
+        );
+      }
+
+      if (activeExtras.includes('дневник') && !item.adaptations?.дневник) {
+        notes.push(
+          shortDetails
+            ? `Запиши в заметки 3 коротких пункта по «${shortDetails}»: 1) сухой факт; 2) что я чувствую в теле; 3) один бережный шаг для себя.`
+            : 'Выпиши 3 короткие строчки в заметки или на бумагу: факт ситуации, главная эмоция и один бережный шаг.'
+        );
+      }
+
+      if (activeExtras.includes('анализ') && !item.adaptations?.анализ) {
+        notes.push(
+          shortDetails
+            ? `Структурный анализ «${shortDetails}»: отдели триггер, уязвимость (усталость/голод/стресс) и автоматическую мысль.`
+            : 'Разложи эпизод по схеме: триггер → физическая уязвимость → автоматическая мысль → альтернативный взгляд.'
+        );
+      }
+
+      if (activeExtras.includes('смысл') && !item.adaptations?.смысл) {
+        notes.push(
+          shortDetails
+            ? `Опора на ценности (АСТ) в «${shortDetails}»: какой поступок сейчас поддержит твоё самоуважение и долгосрочное благополучие?`
+            : 'Опора на ценности (АСТ): какой маленький шаг сейчас соответствует тому, что тебе по-настоящему важно?'
+        );
+      }
+
+      const uniqueNotes = [...new Set(notes)];
+
+      return {
+        ...item,
+        action: personalizedAction,
+        adaptedNote: uniqueNotes.join(' '),
+        tailoredByDetail: Boolean(shortDetails && hasDetailMatch),
+      };
+    }
+
+    function pickExercises() {
+      const pool = EXERCISE_BANK[state.mainCommand] || [];
+      const activeExtras = state.extras;
+      const matchedRules = getMatchedSemanticRules();
+      const matchedThemes = new Set(matchedRules.flatMap((r) => r.themes));
+      const rawDetails = getCombinedDetailsText().toLowerCase();
+      const detailTokens = rawDetails
+        .split(/[^а-яёa-z0-9]+/i)
+        .filter((w) => w.length >= 4);
+
+      const dailySeenStore = loadDailySeenMap(state.currentUserId);
+      const seenTodaySet = new Set(dailySeenStore.byState[state.mainCommand] || []);
+
+      const scored = pool.map((item) => {
+        let modScore = 0;
+        let detailScore = 0;
+
+        for (const mod of activeExtras) {
+          if (item.tags.includes(mod)) modScore += 3;
+          if (item.adaptations && item.adaptations[mod]) modScore += 2;
+        }
+
+        const itemThemes = item.themes || [];
+        for (const th of itemThemes) {
+          if (matchedThemes.has(th)) {
+            detailScore += 4;
+          }
+        }
+
+        const itemFullText = `${item.title} ${item.action}`.toLowerCase();
+        for (const token of detailTokens) {
+          const stem = token.slice(0, Math.max(4, token.length - 2));
+          if (itemFullText.includes(stem)) {
+            detailScore += 2;
+          }
+        }
+
+        const unseenBonus = seenTodaySet.has(item.id) ? 0 : 12;
+        const jitter = pseudoRandomRank(item.id, state.sessionSeed);
+
+        return {
+          item,
+          unseenBonus,
+          relevanceScore: modScore + detailScore,
+          detailScore,
+          jitter,
+        };
+      });
+
+      scored.sort((a, b) => {
+        if (b.unseenBonus !== a.unseenBonus) return b.unseenBonus - a.unseenBonus;
+        if (b.relevanceScore !== a.relevanceScore) return b.relevanceScore - a.relevanceScore;
+        return b.jitter - a.jitter;
+      });
+
+      const total = scored.length;
+      const stepSize = 3;
+      const startIdx = total > 0 ? (state.batchOffset * stepSize) % total : 0;
+
+      const chosen = [];
+      for (let i = 0; i < Math.min(stepSize, total); i++) {
+        const idx = (startIdx + i) % total;
+        const entry = scored[idx];
+        const isTailored = Boolean(rawDetails) && (entry.detailScore > 0 || i === 0);
+        chosen.push(
+          buildPersonalizedExercise(
+            entry.item,
+            activeExtras,
+            matchedRules,
+            isTailored
+          )
+        );
+      }
+
+      const batchKey = `${state.currentUserId}|${state.mainCommand}|${state.sessionSeed}|${state.batchOffset}|${activeExtras.join(',')}|${rawDetails}`;
+      if (state.lastCommittedBatchKey !== batchKey && chosen.length > 0) {
+        state.lastCommittedBatchKey = batchKey;
+        markExercisesSeenToday(
+          state.mainCommand,
+          chosen.map((ex) => ex.id),
+          state.currentUserId
+        );
+      }
+
+      return chosen.slice(0, 3);
+    }
+
+    function formatContextLabel() {
+      const user = getCurrentUser();
+      const userPrefix = `${user.name} • `;
+      if (state.view === 'stats') {
+        return `${userPrefix}Статистика состояний, эффективность и календарь`;
+      }
+      if (state.step === 'start') {
+        return `${userPrefix}Готово к запуску • без набора текста`;
+      }
+      if (state.step === 'main') {
+        return `${userPrefix}Шаг 1/4 • Выбери основное состояние`;
+      }
+      if (state.step === 'extras') {
+        const extrasText = state.extras.length > 0 ? ` + ${state.extras.join(', ')}` : '';
+        return `${userPrefix}Шаг 2/4 • ${state.mainCommand}${extrasText}`;
+      }
+      if (state.step === 'details') {
+        const extrasText = state.extras.length > 0 ? ` (${state.extras.join(', ')})` : '';
+        return `${userPrefix}Шаг 3/4 • Детали для «${state.mainCommand}»${extrasText}`;
+      }
+      if (state.step === 'aftercare') {
+        return `${userPrefix}Завершение практики • возвращение в реальность`;
+      }
+      const extrasText = state.extras.length > 0 ? ` (${state.extras.join(', ')})` : ' (без доп)';
+      const detailsText = getCombinedDetailsText();
+      return `${userPrefix}Шаг 4/4 • ${state.mainCommand}${extrasText}${detailsText ? ' • индивидуально' : ''}`;
+    }
+
+    /**
+     * Модальное окно регистрации, входа и смены профилей пользователей.
+     */
+    function openProfileModal(defaultTab = 'switch') {
+      state.profileModalOpen = true;
+      state.profileTab = defaultTab;
+      state.pendingLoginUserId = null;
+      state.profileError = '';
+      renderProfileModal();
+    }
+
+    function closeProfileModal() {
+      state.profileModalOpen = false;
+      state.pendingLoginUserId = null;
+      state.profileError = '';
+      document.getElementById('profile-modal').classList.add('hidden');
+    }
+
+    function renderProfileModal() {
+      const modal = document.getElementById('profile-modal');
+      const body = document.getElementById('profile-modal-body');
+      if (!state.profileModalOpen) {
+        modal.classList.add('hidden');
+        return;
+      }
+
+      modal.classList.remove('hidden');
+      const activeUser = getCurrentUser();
+      const guestLogsCount = loadLogsForUser(GUEST_ID).length;
+
+      body.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-surfaceRaised border border-borderSubtle flex items-center justify-center shrink-0 p-1">
+              ${getCatIllustrationSVG('поддержка', 'w-10 h-10')}
+            </div>
+            <div>
+              <h2 id="profile-modal-title" class="text-lg font-extrabold text-inkPrimary leading-tight">
+                Профиль и личная статистика
+              </h2>
+              <p class="text-xs text-inkSecondary mt-0.5">
+                Сейчас активен: <strong class="text-inkPrimary">${escapeHTML(activeUser.name)}</strong>
+              </p>
+            </div>
+          </div>
+          <button
+            id="btn-close-profile"
+            type="button"
+            aria-label="Закрыть окно профиля"
+            class="w-9 h-9 rounded-xl bg-surfaceRaised hover:bg-canvasSoft text-inkSecondary hover:text-inkPrimary flex items-center justify-center font-bold cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-canvasSoft border border-borderSubtle">
+          <button
+            id="tab-profile-switch"
+            type="button"
+            class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              state.profileTab === 'switch' ? 'bg-accentViolet text-white shadow-xs' : 'text-inkSecondary hover:text-inkPrimary'
+            }"
+          >
+            Мои профили (${state.users.length + 1})
+          </button>
+          <button
+            id="tab-profile-register"
+            type="button"
+            class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              state.profileTab === 'register' ? 'bg-accentViolet text-white shadow-xs' : 'text-inkSecondary hover:text-inkPrimary'
+            }"
+          >
+            + Регистрация
+          </button>
+        </div>
+
+        ${
+          state.profileError
+            ? `<div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">${escapeHTML(state.profileError)}</div>`
+            : ''
+        }
+
+        ${
+          state.profileTab === 'switch'
+            ? `
+              <div class="space-y-2">
+                <!-- Гостевой профиль -->
+                <div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${
+                  state.currentUserId === GUEST_ID
+                    ? 'bg-accentViolet/10 border-accentViolet'
+                    : 'bg-surfaceRaised/70 border-borderSubtle'
+                }">
+                  <div>
+                    <div class="text-sm font-bold text-inkPrimary">Гость (без пароля)</div>
+                    <div class="text-xs text-inkSecondary">Записей в статистике: ${guestLogsCount}</div>
+                  </div>
+                  ${
+                    state.currentUserId === GUEST_ID
+                      ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-accentViolet text-white">Активен</span>`
+                      : `<button type="button" data-select-user="${GUEST_ID}" class="select-user-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-surface hover:bg-canvasSoft text-inkPrimary border border-borderSubtle cursor-pointer">Войти</button>`
+                  }
+                </div>
+
+                <!-- Зарегистрированные пользователи -->
+                ${state.users
+                  .map((u) => {
+                    const isCurrent = state.currentUserId === u.id;
+                    const uLogs = loadLogsForUser(u.id).length;
+                    const isPinPrompt = state.pendingLoginUserId === u.id;
+                    return `
+                      <div class="p-3 rounded-2xl border space-y-2 ${
+                        isCurrent
+                          ? 'bg-accentViolet/10 border-accentViolet'
+                          : 'bg-surfaceRaised/70 border-borderSubtle'
+                      }">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                              <span class="text-sm font-bold text-inkPrimary truncate">${escapeHTML(u.name)}</span>
+                              ${u.pin ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-surface text-inkSecondary border border-borderSubtle">PIN</span>` : ''}
+                            </div>
+                            <div class="text-xs text-inkSecondary">Записей: ${uLogs}</div>
+                          </div>
+                          ${
+                            isCurrent
+                              ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-accentViolet text-white">Активен</span>`
+                              : `<button type="button" data-select-user="${u.id}" class="select-user-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-surface hover:bg-canvasSoft text-inkPrimary border border-borderSubtle cursor-pointer">Войти</button>`
+                          }
+                        </div>
+
+                        ${
+                          isPinPrompt
+                            ? `
+                              <div class="pt-2 border-t border-borderSubtle flex items-center gap-2">
+                                <input
+                                  id="login-pin-input"
+                                  type="password"
+                                  inputmode="numeric"
+                                  maxlength="8"
+                                  placeholder="Введи PIN-код"
+                                  class="flex-1 rounded-xl bg-surface border border-borderSubtle px-3 py-2 text-sm text-inkPrimary focus:outline-none focus:border-accentViolet"
+                                />
+                                <button
+                                  id="btn-confirm-pin"
+                                  type="button"
+                                  class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-accentViolet text-white cursor-pointer"
+                                >
+                                  Ок
+                                </button>
+                              </div>
+                            `
+                            : ''
+                        }
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            `
+            : `
+              <form id="register-user-form" class="space-y-3.5">
+                <div class="space-y-1">
+                  <label for="reg-name-input" class="text-xs font-semibold text-inkSecondary">Имя или никнейм *</label>
+                  <input
+                    id="reg-name-input"
+                    type="text"
+                    maxlength="28"
+                    required
+                    placeholder="Например: Аня"
+                    class="w-full rounded-2xl bg-surfaceRaised/70 focus:bg-surface border border-borderSubtle focus:border-accentViolet px-3.5 py-2.5 text-sm text-inkPrimary focus:outline-none focus:ring-2 focus:ring-accentViolet/25"
+                  />
+                </div>
+
+                <div class="space-y-1">
+                  <label for="reg-pin-input" class="text-xs font-semibold text-inkSecondary">PIN-код (необязательно, 4 цифры)</label>
+                  <input
+                    id="reg-pin-input"
+                    type="password"
+                    inputmode="numeric"
+                    maxlength="8"
+                    placeholder="Оставь пустым для входа в 1 клик"
+                    class="w-full rounded-2xl bg-surfaceRaised/70 focus:bg-surface border border-borderSubtle focus:border-accentViolet px-3.5 py-2.5 text-sm text-inkPrimary focus:outline-none focus:ring-2 focus:ring-accentViolet/25"
+                  />
+                </div>
+
+                ${
+                  state.currentUserId === GUEST_ID && guestLogsCount > 0
+                    ? `
+                      <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-surfaceRaised border border-borderSubtle cursor-pointer">
+                        <input id="reg-migrate-guest" type="checkbox" checked class="mt-0.5 accent-accentViolet" />
+                        <span class="text-xs text-inkPrimary leading-snug">
+                          Перенести текущую гостевую статистику (${guestLogsCount} зап.) в новый профиль
+                        </span>
+                      </label>
+                    `
+                    : ''
+                }
+
+                <button
+                  type="submit"
+                  class="w-full py-3.5 px-5 rounded-2xl text-sm font-extrabold bg-accentViolet hover:bg-accentPlum text-white shadow-lg shadow-accentViolet/25 transition cursor-pointer"
+                >
+                  Создать профиль и войти
+                </button>
+              </form>
+            `
+        }
+      `;
+
+      document.getElementById('btn-close-profile').addEventListener('click', closeProfileModal);
+      document.getElementById('tab-profile-switch').addEventListener('click', () => {
+        state.profileTab = 'switch';
+        state.profileError = '';
+        renderProfileModal();
+      });
+      document.getElementById('tab-profile-register').addEventListener('click', () => {
+        state.profileTab = 'register';
+        state.profileError = '';
+        renderProfileModal();
+      });
+
+      body.querySelectorAll('.select-user-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const uid = btn.getAttribute('data-select-user');
+          if (uid === GUEST_ID) {
+            switchActiveUser(GUEST_ID);
+            return;
+          }
+          const target = state.users.find((u) => u.id === uid);
+          if (!target) return;
+          if (target.pin) {
+            state.pendingLoginUserId = uid;
+            state.profileError = '';
+            renderProfileModal();
+            const pinEl = document.getElementById('login-pin-input');
+            if (pinEl) pinEl.focus();
+          } else {
+            switchActiveUser(uid);
+          }
+        });
+      });
+
+      const confirmPinBtn = document.getElementById('btn-confirm-pin');
+      if (confirmPinBtn) {
+        confirmPinBtn.addEventListener('click', () => {
+          const pinInput = document.getElementById('login-pin-input');
+          const target = state.users.find((u) => u.id === state.pendingLoginUserId);
+          if (!target) return;
+          if ((pinInput.value || '').trim() === target.pin) {
+            switchActiveUser(target.id);
+          } else {
+            state.profileError = 'Неверный PIN-код. Попробуй ещё раз.';
+            renderProfileModal();
+          }
+        });
+      }
+
+      const regForm = document.getElementById('register-user-form');
+      if (regForm) {
+        regForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameVal = (document.getElementById('reg-name-input').value || '').trim();
+          const pinVal = (document.getElementById('reg-pin-input').value || '').trim();
+          if (!nameVal) {
+            state.profileError = 'Введи имя или никнейм для профиля.';
+            renderProfileModal();
+            return;
+          }
+          if (state.users.some((u) => u.name.toLowerCase() === nameVal.toLowerCase())) {
+            state.profileError = 'Профиль с таким именем уже существует.';
+            renderProfileModal();
+            return;
+          }
+
+          const newUser = {
+            id: 'usr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name: nameVal,
+            pin: pinVal,
+            createdAt: new Date().toISOString(),
+          };
+
+          const migrateCheckbox = document.getElementById('reg-migrate-guest');
+          if (migrateCheckbox && migrateCheckbox.checked && state.currentUserId === GUEST_ID) {
+            const guestLogs = loadLogsForUser(GUEST_ID);
+            if (guestLogs.length > 0) {
+              saveLogsForUser(guestLogs, newUser.id);
+            }
+          }
+
+          state.users.push(newUser);
+          saveUsers(state.users);
+          switchActiveUser(newUser.id);
+        });
+      }
+    }
+
+    /**
+     * Модальное окно обратной связи для разработчика.
+     */
+    function openFeedbackModal() {
+      state.feedbackModalOpen = true;
+      state.feedbackText = '';
+      renderFeedbackModal();
+    }
+
+    function closeFeedbackModal() {
+      state.feedbackModalOpen = false;
+      document.getElementById('feedback-modal').classList.add('hidden');
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Скопировано для отправки');
+      } catch (err) {
+        showToast('Не удалось скопировать');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function renderFeedbackModal() {
+      const modal = document.getElementById('feedback-modal');
+      const body = document.getElementById('feedback-modal-body');
+      if (!state.feedbackModalOpen) {
+        modal.classList.add('hidden');
+        return;
+      }
+
+      modal.classList.remove('hidden');
+
+      const categories = [
+        { id: 'idea', label: 'Идея / команда' },
+        { id: 'exercise', label: 'Новое упражнение' },
+        { id: 'bug', label: 'Ошибка / баг' },
+        { id: 'design', label: 'Дизайн и удобство' },
+      ];
+
+      body.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-surfaceRaised border border-borderSubtle flex items-center justify-center shrink-0 p-1">
+              ${getCatIllustrationSVG('поддержка', 'w-10 h-10')}
+            </div>
+            <div>
+              <h2 id="feedback-modal-title" class="text-lg font-extrabold text-inkPrimary leading-tight">
+                Обратная связь для разработчика
+              </h2>
+              <p class="text-xs text-inkSecondary mt-0.5">
+                Расскажи, чего не хватает или что можно улучшить
+              </p>
+            </div>
+          </div>
+          <button
+            id="btn-close-feedback"
+            type="button"
+            aria-label="Закрыть окно обратной связи"
+            class="w-9 h-9 rounded-xl bg-surfaceRaised hover:bg-canvasSoft text-inkSecondary hover:text-inkPrimary flex items-center justify-center font-bold cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form id="developer-feedback-form" class="space-y-3.5">
+          <div class="space-y-1.5">
+            <span class="text-xs font-semibold text-inkSecondary">Тема обращения</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${categories
+                .map((cat) => {
+                  const active = state.feedbackCategory === cat.id;
+                  return `
+                    <button
+                      type="button"
+                      data-fb-cat="${cat.id}"
+                      class="fb-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                        active
+                          ? 'bg-accentViolet text-white border-accentViolet'
+                          : 'bg-surfaceRaised hover:bg-canvasSoft text-inkPrimary border-borderSubtle'
+                      }"
+                    >
+                      ${cat.label}
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-inkSecondary">Удобство приложения</span>
+              <span class="text-xs font-bold text-accentViolet">${state.feedbackAppRating} из 5</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+              ${[1, 2, 3, 4, 5]
+                .map((num) => {
+                  const active = state.feedbackAppRating === num;
+                  return `
+                    <button
+                      type="button"
+                      data-fb-rate="${num}"
+                      class="fb-rate-btn py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                        active
+                          ? 'bg-accentViolet text-white border-accentViolet'
+                          : 'bg-surfaceRaised hover:bg-canvasSoft text-inkPrimary border-borderSubtle'
+                      }"
+                    >
+                      ${num}
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="fb-text-input" class="text-xs font-semibold text-inkSecondary">Сообщение *</label>
+            <textarea
+              id="fb-text-input"
+              rows="3"
+              required
+              maxlength="600"
+              placeholder="Например: добавьте команду для паники перед сном или новое телесное упражнение..."
+              class="w-full rounded-2xl bg-surfaceRaised/70 focus:bg-surface border border-borderSubtle focus:border-accentViolet px-3.5 py-2.5 text-sm text-inkPrimary placeholder:text-inkSecondary/70 focus:outline-none focus:ring-2 focus:ring-accentViolet/25 resize-none"
+            >${escapeHTML(state.feedbackText)}</textarea>
+          </div>
+
+          <div class="space-y-1">
+            <label for="fb-contact-input" class="text-xs font-semibold text-inkSecondary">Контакт для ответа (необязательно)</label>
+            <input
+              id="fb-contact-input"
+              type="text"
+              maxlength="80"
+              value="${escapeHTML(state.feedbackContact)}"
+              placeholder="@telegram или email"
+              class="w-full rounded-2xl bg-surfaceRaised/70 focus:bg-surface border border-borderSubtle focus:border-accentViolet px-3.5 py-2 text-sm text-inkPrimary focus:outline-none focus:ring-2 focus:ring-accentViolet/25"
+            />
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button
+              id="btn-copy-feedback"
+              type="button"
+              class="flex-1 py-3 px-3 rounded-2xl text-xs sm:text-sm font-bold bg-surfaceRaised hover:bg-canvasSoft text-inkPrimary border border-borderSubtle transition cursor-pointer"
+            >
+              Скопировать текст
+            </button>
+            <button
+              type="submit"
+              class="flex-2 py-3 px-4 rounded-2xl text-xs sm:text-sm font-extrabold bg-accentViolet hover:bg-accentPlum text-white shadow-lg shadow-accentViolet/25 transition cursor-pointer"
+            >
+              Отправить разработчику
+            </button>
+          </div>
+        </form>
+
+        ${
+          state.feedbackHistory.length > 0
+            ? `
+              <div class="pt-3 border-t border-borderSubtle space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-inkPrimary">Отправленные обращения (${state.feedbackHistory.length})</span>
+                </div>
+                <div class="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+                  ${state.feedbackHistory
+                    .slice(0, 5)
+                    .map(
+                      (item) => `
+                        <div class="p-2.5 rounded-xl bg-surfaceRaised/80 border border-borderSubtle text-xs space-y-0.5">
+                          <div class="flex items-center justify-between text-[11px] text-inkSecondary">
+                            <span class="font-bold text-accentViolet">${escapeHTML(item.categoryLabel)} • ${item.rating}/5</span>
+                            <span>${escapeHTML(item.dateStr)}</span>
+                          </div>
+                          <p class="text-inkPrimary line-clamp-2">${escapeHTML(item.message)}</p>
+                        </div>
+                      `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+            : ''
+        }
+      `;
+
+      document.getElementById('btn-close-feedback').addEventListener('click', closeFeedbackModal);
+
+      body.querySelectorAll('.fb-cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.feedbackCategory = btn.getAttribute('data-fb-cat');
+          renderFeedbackModal();
+        });
+      });
+
+      body.querySelectorAll('.fb-rate-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.feedbackAppRating = Number(btn.getAttribute('data-fb-rate'));
+          renderFeedbackModal();
+        });
+      });
+
+      const textEl = document.getElementById('fb-text-input');
+      const contactEl = document.getElementById('fb-contact-input');
+      textEl.addEventListener('input', (e) => {
+        state.feedbackText = e.target.value;
+      });
+      contactEl.addEventListener('input', (e) => {
+        state.feedbackContact = e.target.value;
+      });
+
+      document.getElementById('btn-copy-feedback').addEventListener('click', () => {
+        const catObj = categories.find((c) => c.id === state.feedbackCategory) || categories[0];
+        const msg = (textEl.value || '').trim();
+        const contact = (contactEl.value || '').trim();
+        const report = [
+          `Отзыв о приложении «Саморегуляция в моменте»`,
+          `Профиль: ${getCurrentUser().name}`,
+          `Тема: ${catObj.label}`,
+          `Оценка: ${state.feedbackAppRating}/5`,
+          `Сообщение: ${msg || '(пусто)'}`,
+          contact ? `Контакт: ${contact}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+        copyTextFallback(report);
+      });
+
+      document.getElementById('developer-feedback-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const msg = (textEl.value || '').trim();
+        if (!msg) return;
+        const catObj = categories.find((c) => c.id === state.feedbackCategory) || categories[0];
+        const now = new Date();
+        const record = {
+          id: 'fb-' + now.getTime(),
+          userName: getCurrentUser().name,
+          categoryId: catObj.id,
+          categoryLabel: catObj.label,
+          rating: state.feedbackAppRating,
+          message: msg,
+          contact: (contactEl.value || '').trim(),
+          dateStr: now.toLocaleDateString('ru-RU'),
+        };
+        state.feedbackHistory.unshift(record);
+        saveFeedbackHistory(state.feedbackHistory);
+        state.feedbackText = '';
+        closeFeedbackModal();
+        showToast('Спасибо! Отзыв сохранён');
+      });
+    }
+
+    /**
+     * Рендерит модальное окно кнопки "Стоп · Помогло".
+     */
+    function renderStopModal() {
+      const modal = document.getElementById('stop-modal');
+      if (!state.stopModalOpen) {
+        modal.classList.add('hidden');
+        return;
+      }
+
+      modal.classList.remove('hidden');
+      document.getElementById('modal-cat-slot').innerHTML = getCatIllustrationSVG(state.mainCommand, 'w-11 h-11');
+      document.getElementById('modal-state-pill').textContent = state.mainCommand;
+
+      const outcomesContainer = document.getElementById('outcome-options');
+      outcomesContainer.innerHTML = OUTCOME_OPTIONS.map((opt) => {
+        const active = state.selectedOutcome === opt.id;
+        return `
+          <button
+            type="button"
+            data-outcome-id="${opt.id}"
+            class="outcome-btn w-full text-left px-4 py-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${
+              active
+                ? 'bg-accentViolet/10 border-accentViolet text-inkPrimary shadow-xs'
+                : 'bg-surfaceRaised/70 hover:bg-surfaceRaised border-borderSubtle text-inkPrimary'
+            }"
+          >
+            <div>
+              <div class="text-sm font-bold">${opt.label}</div>
+              <div class="text-xs text-inkSecondary">${opt.sub}</div>
+            </div>
+            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+              active ? 'border-accentViolet bg-accentViolet text-white' : 'border-inkSecondary/40'
+            }">
+              ${active ? '<span class="text-[11px] font-bold">✓</span>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      outcomesContainer.querySelectorAll('.outcome-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-outcome-id');
+          state.selectedOutcome = id;
+          const found = OUTCOME_OPTIONS.find((o) => o.id === id);
+          if (found) state.selectedRating = found.defaultRating;
+          renderStopModal();
+        });
+      });
+
+      document.getElementById('rating-label').textContent = `${state.selectedRating} из 5`;
+      const ratingContainer = document.getElementById('rating-buttons');
+      ratingContainer.innerHTML = [1, 2, 3, 4, 5]
+        .map((score) => {
+          const active = state.selectedRating === score;
+          return `
+            <button
+              type="button"
+              data-rating-val="${score}"
+              class="rating-btn py-2.5 rounded-xl text-sm font-extrabold border transition cursor-pointer ${
+                active
+                  ? 'bg-accentViolet text-white border-accentViolet shadow-xs'
+                  : 'bg-surfaceRaised hover:bg-canvasSoft text-inkPrimary border-borderSubtle'
+              }"
+            >
+              ${score}
+            </button>
+          `;
+        })
+        .join('');
+
+      ratingContainer.querySelectorAll('.rating-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedRating = Number(btn.getAttribute('data-rating-val'));
+          renderStopModal();
+        });
+      });
+    }
+
+    function filterLogsByPeriod(logs, period) {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+      return logs.filter((entry) => {
+        const ts = new Date(entry.timestamp).getTime();
+        if (period === 'day') return ts >= todayStart;
+        if (period === 'week') return ts >= todayStart - 6 * 24 * 60 * 60 * 1000;
+        if (period === 'month') {
+          const d = new Date(entry.timestamp);
+          return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+        }
+        if (period === 'year') {
+          const d = new Date(entry.timestamp);
+          return d.getFullYear() === now.getFullYear();
+        }
+        return true;
+      });
+    }
+
+    function buildMonthCalendarHTML() {
+      const year = state.calendarYear;
+      const month = state.calendarMonth;
+      const monthNames = [
+        'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+        'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+      ];
+      const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+      const byDate = {};
+      for (const log of state.logs) {
+        if (!byDate[log.dateKey]) byDate[log.dateKey] = [];
+        byDate[log.dateKey].push(log);
+      }
+
+      const firstDay = new Date(year, month, 1);
+      const startWeekday = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayKey = toLocalDateKey(new Date());
+
+      let cellsHTML = '';
+      for (let i = 0; i < startWeekday; i++) {
+        cellsHTML += `<div class="h-12 sm:h-14 rounded-xl bg-canvasSoft/40"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayLogs = byDate[dateKey] || [];
+        const count = dayLogs.length;
+        const isSelected = state.selectedDayKey === dateKey;
+        const isToday = todayKey === dateKey;
+
+        let cellTone = 'bg-surface hover:bg-surfaceRaised border-borderSubtle/80 text-inkPrimary';
+        if (count === 1) {
+          cellTone = 'bg-violet-100/80 hover:bg-violet-100 border-violet-300 text-inkPrimary';
+        } else if (count >= 2) {
+          cellTone = 'bg-violet-200/90 hover:bg-violet-200 border-violet-400 text-inkPrimary';
+        }
+
+        const dotsHTML = dayLogs
+          .slice(0, 3)
+          .map((item) => {
+            const dotColor = item.relieved ? 'bg-emerald-500' : 'bg-amber-500';
+            return `<span class="w-1.5 h-1.5 rounded-full ${dotColor}" title="${item.stateId}"></span>`;
+          })
+          .join('');
+
+        cellsHTML += `
+          <button
+            type="button"
+            data-cal-date="${dateKey}"
+            class="cal-day-btn h-12 sm:h-14 rounded-xl border p-1 flex flex-col items-center justify-between transition cursor-pointer ${cellTone} ${
+              isSelected ? 'ring-2 ring-accentViolet border-accentViolet font-extrabold' : ''
+            }"
+          >
+            <span class="text-xs sm:text-sm ${isToday ? 'underline decoration-accentViolet decoration-2 underline-offset-2 font-extrabold' : 'font-semibold'}">
+              ${day}
+            </span>
+            <div class="flex items-center gap-0.5 min-h-[8px]">
+              ${dotsHTML}
+              ${count > 3 ? `<span class="text-[9px] font-bold text-accentViolet">+${count - 3}</span>` : ''}
+            </div>
+          </button>
+        `;
+      }
+
+      const selectedLogs = byDate[state.selectedDayKey] || [];
+
+      return `
+        <div class="p-4 sm:p-5 rounded-3xl bg-surface border border-borderSubtle shadow-xs space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-inkPrimary">Условный календарь</h3>
+              <p class="text-xs text-inkSecondary">Нажми на день, чтобы посмотреть состояния и результат</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-cal-prev" type="button" aria-label="Предыдущий месяц" class="w-8 h-8 rounded-xl bg-surfaceRaised hover:bg-canvasSoft border border-borderSubtle font-bold text-inkPrimary cursor-pointer">‹</button>
+              <span class="px-2.5 py-1 text-xs sm:text-sm font-bold text-inkPrimary min-w-[116px] text-center">
+                ${monthNames[month]} ${year}
+              </span>
+              <button id="btn-cal-next" type="button" aria-label="Следующий месяц" class="w-8 h-8 rounded-xl bg-surfaceRaised hover:bg-canvasSoft border border-borderSubtle font-bold text-inkPrimary cursor-pointer">›</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-inkSecondary">
+            ${weekDays.map((w) => `<div>${w}</div>`).join('')}
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5">
+            ${cellsHTML}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 text-[11px] text-inkSecondary pt-1">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> купировано / легче</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span> частично / стоп</span>
+          </div>
+
+          <div class="pt-3 border-t border-borderSubtle space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-inkPrimary">${formatRussianDate(state.selectedDayKey)}</span>
+              <span class="text-xs text-inkSecondary">${selectedLogs.length} зап.</span>
+            </div>
+
+            ${
+              selectedLogs.length === 0
+                ? `<p class="text-xs text-inkSecondary py-2">В этот день записей пока нет.</p>`
+                : `
+                  <div class="space-y-2">
+                    ${selectedLogs
+                      .map((entry) => {
+                        const cmdMeta = MAIN_COMMANDS.find((c) => c.id === entry.stateId);
+                        return `
+                          <div class="p-3 rounded-2xl bg-surfaceRaised/75 border border-borderSubtle flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                              ${getCatIllustrationSVG(entry.stateId, 'w-10 h-10')}
+                              <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                  <span class="px-2 py-0.5 rounded-full text-xs font-bold border ${cmdMeta ? cmdMeta.pillBg : 'bg-violet-100 text-violet-800'}">
+                                    ${entry.stateId}
+                                  </span>
+                                  <span class="text-xs text-inkSecondary">${entry.timeStr}</span>
+                                </div>
+                                <div class="text-xs text-inkSecondary truncate mt-0.5">
+                                  ${entry.extras && entry.extras.length > 0 ? `Условия: ${entry.extras.join(', ')}` : 'Без доп. команд'}
+                                </div>
+                                ${
+                                  entry.detailsSummary
+                                    ? `<div class="text-[11px] text-accentViolet font-medium truncate mt-0.5">Детали: ${escapeHTML(entry.detailsSummary)}</div>`
+                                    : ''
+                                }
+                              </div>
+                            </div>
+                            <div class="text-right shrink-0">
+                              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                entry.relieved
+                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                  : 'bg-amber-100 text-amber-800 border border-amber-200'
+                              }">
+                                ${entry.outcomeLabel}
+                              </span>
+                              <div class="text-[11px] font-semibold text-inkSecondary mt-0.5">
+                                Оценка: ${entry.rating}/5
+                              </div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                `
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function buildYearOverviewHTML() {
+      const year = new Date().getFullYear();
+      const shortMonths = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+      const counts = Array(12).fill(0);
+
+      for (const log of state.logs) {
+        const d = new Date(log.timestamp);
+        if (d.getFullYear() === year) {
+          counts[d.getMonth()] += 1;
+        }
+      }
+
+      const maxCount = Math.max(1, ...counts);
+
+      return `
+        <div class="p-4 sm:p-5 rounded-3xl bg-surface border border-borderSubtle shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-inkPrimary">Динамика за ${year} год</h3>
+            <span class="text-xs text-inkSecondary">по месяцам</span>
+          </div>
+          <div class="grid grid-cols-6 sm:grid-cols-12 gap-2 pt-2 items-end h-32">
+            ${shortMonths
+              .map((mLabel, idx) => {
+                const c = counts[idx];
+                const heightPct = c === 0 ? 10 : Math.max(20, Math.round((c / maxCount) * 100));
+                return `
+                  <div class="flex flex-col items-center gap-1 h-full justify-end">
+                    <span class="text-[10px] font-bold text-inkSecondary">${c > 0 ? c : ''}</span>
+                    <div class="w-full max-w-[24px] rounded-t-lg transition-all ${c > 0 ? 'bg-accentViolet' : 'bg-canvasSoft'}" style="height: ${heightPct}%"></div>
+                    <span class="text-[11px] font-semibold text-inkSecondary">${mLabel}</span>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStatsView(mainEl) {
+      const periods = [
+        { id: 'day', label: 'День' },
+        { id: 'week', label: 'Неделя' },
+        { id: 'month', label: 'Месяц' },
+        { id: 'year', label: 'Год' },
+      ];
+
+      const user = getCurrentUser();
+      const filtered = filterLogsByPeriod(state.logs, state.statsPeriod);
+      const totalCount = filtered.length;
+      const relievedCount = filtered.filter((l) => l.relieved).length;
+      const successRate = totalCount > 0 ? Math.round((relievedCount / totalCount) * 100) : 0;
+      const avgRating =
+        totalCount > 0
+          ? (filtered.reduce((acc, item) => acc + (Number(item.rating) || 0), 0) / totalCount).toFixed(1)
+          : '—';
+
+      const stateBreakdown = MAIN_COMMANDS.map((cmd) => {
+        const items = filtered.filter((l) => l.stateId === cmd.id);
+        const count = items.length;
+        const okCount = items.filter((l) => l.relieved).length;
+        return {
+          ...cmd,
+          count,
+          okRate: count > 0 ? Math.round((okCount / count) * 100) : 0,
+        };
+      }).sort((a, b) => b.count - a.count);
+
+      const topState = stateBreakdown[0] && stateBreakdown[0].count > 0 ? stateBreakdown[0] : null;
+
+      mainEl.innerHTML = `
+        <section class="fade-step space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-inkPrimary">Статистика • ${escapeHTML(user.name)}</h1>
+            </div>
+            <div class="inline-flex p-1 rounded-2xl bg-surface border border-borderSubtle shadow-xs">
+              ${periods
+                .map((p) => {
+                  const active = state.statsPeriod === p.id;
+                  return `
+                    <button
+                      type="button"
+                      data-period="${p.id}"
+                      class="period-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+                        active
+                          ? 'bg-accentViolet text-white shadow-xs'
+                          : 'text-inkSecondary hover:text-inkPrimary'
+                      }"
+                    >
+                      ${p.label}
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-surface border border-borderSubtle shadow-xs">
+              <div class="text-[11px] sm:text-xs font-semibold text-inkSecondary">Состояний</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-inkPrimary mt-1">${totalCount}</div>
+              <div class="text-[11px] text-inkSecondary mt-0.5">за период</div>
+            </div>
+
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-surface border border-borderSubtle shadow-xs">
+              <div class="text-[11px] sm:text-xs font-semibold text-inkSecondary">Купировано</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">${totalCount > 0 ? successRate + '%' : '—'}</div>
+              <div class="text-[11px] text-inkSecondary mt-0.5">ср. оценка ${avgRating}</div>
+            </div>
+
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-surface border border-borderSubtle shadow-xs flex flex-col justify-between">
+              <div class="text-[11px] sm:text-xs font-semibold text-inkSecondary">Чаще всего</div>
+              ${
+                topState
+                  ? `
+                    <div class="flex items-center gap-1.5 mt-1">
+                      ${getCatIllustrationSVG(topState.id, 'w-8 h-8')}
+                      <span class="text-sm sm:text-base font-extrabold text-inkPrimary truncate">${topState.label}</span>
+                    </div>
+                    <div class="text-[11px] text-inkSecondary">${topState.count} раз</div>
+                  `
+                  : `<div class="text-xl font-extrabold text-inkSecondary mt-1">—</div><div class="text-[11px] text-inkSecondary">нет данных</div>`
+              }
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-3xl bg-surface border border-borderSubtle shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold text-inkPrimary">Сколько и каких состояний</h2>
+              <span class="text-xs text-inkSecondary">и % купирования</span>
+            </div>
+
+            ${
+              totalCount === 0
+                ? `
+                  <div class="py-5 text-center space-y-3">
+                    <p class="text-sm text-inkSecondary">
+                      За выбранный период у профиля «${escapeHTML(user.name)}» записей пока нет. После упражнений нажимай «Стоп · Помогло», чтобы отмечать состояние и эффективность.
+                    </p>
+                    <button
+                      id="btn-seed-demo"
+                      type="button"
+                      class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-surfaceRaised hover:bg-canvasSoft text-accentViolet border border-borderSubtle transition cursor-pointer"
+                    >
+                      Добавить демо-данные для проверки
+                    </button>
+                  </div>
+                `
+                : `
+                  <div class="space-y-3">
+                    ${stateBreakdown
+                      .filter((s) => s.count > 0)
+                      .map((item) => {
+                        const pct = Math.round((item.count / totalCount) * 100);
+                        return `
+                          <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                              <div class="flex items-center gap-2">
+                                ${getCatIllustrationSVG(item.id, 'w-8 h-8')}
+                                <span class="text-sm font-bold text-inkPrimary">${item.label}</span>
+                                <span class="text-xs text-inkSecondary">(${item.count})</span>
+                              </div>
+                              <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                                помогло: ${item.okRate}%
+                              </span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-canvasSoft overflow-hidden">
+                              <div class="h-full rounded-full ${item.barColor} transition-all" style="width: ${pct}%"></div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                `
+            }
+          </div>
+
+          ${state.statsPeriod === 'year' ? buildYearOverviewHTML() : ''}
+
+          ${buildMonthCalendarHTML()}
+
+          ${
+            state.logs.length > 0
+              ? `
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-inkSecondary">
+                  <span>Всего записей профиля: ${state.logs.length}</span>
+                  <button
+                    id="btn-clear-logs"
+                    type="button"
+                    class="px-3 py-1.5 rounded-xl bg-surface hover:bg-rose-50 text-rose-700 border border-borderSubtle font-semibold transition cursor-pointer"
+                  >
+                    Очистить историю профиля
+                  </button>
+                </div>
+              `
+              : ''
+          }
+        </section>
+      `;
+
+      mainEl.querySelectorAll('.period-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.statsPeriod = btn.getAttribute('data-period');
+          render();
+        });
+      });
+
+      const seedBtn = document.getElementById('btn-seed-demo');
+      if (seedBtn) seedBtn.addEventListener('click', seedDemoData);
+
+      const clearBtn = document.getElementById('btn-clear-logs');
+      if (clearBtn) clearBtn.addEventListener('click', clearAllLogs);
+
+      const prevBtn = document.getElementById('btn-cal-prev');
+      if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          if (state.calendarMonth === 0) {
+            state.calendarMonth = 11;
+            state.calendarYear -= 1;
+          } else {
+            state.calendarMonth -= 1;
+          }
+          render();
+        });
+      }
+
+      const nextBtn = document.getElementById('btn-cal-next');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          if (state.calendarMonth === 11) {
+            state.calendarMonth = 0;
+            state.calendarYear += 1;
+          } else {
+            state.calendarMonth += 1;
+          }
+          render();
+        });
+      }
+
+      mainEl.querySelectorAll('.cal-day-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedDayKey = btn.getAttribute('data-cal-date');
+          render();
+        });
+      });
+    }
+
+    /**
+     * Главный рендер приложения.
+     */
+    function render() {
+      const navPractice = document.getElementById('nav-practice');
+      const navStats = document.getElementById('nav-stats');
+      const navStatsCount = document.getElementById('nav-stats-count');
+      const headerUserName = document.getElementById('header-user-name');
+      const badgeEl = document.getElementById('step-badge');
+      const contextEl = document.getElementById('active-context');
+      const mainEl = document.getElementById('main-content');
+
+      const user = getCurrentUser();
+      headerUserName.textContent = user.name;
+      navStatsCount.textContent = state.logs.length;
+      contextEl.textContent = formatContextLabel();
+
+      if (state.view === 'practice') {
+        navPractice.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-accentViolet text-white shadow-xs transition cursor-pointer';
+        navPractice.setAttribute('aria-selected', 'true');
+        navStats.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-inkSecondary hover:text-inkPrimary transition cursor-pointer inline-flex items-center gap-1.5';
+        navStats.setAttribute('aria-selected', 'false');
+      } else {
+        navStats.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-accentViolet text-white shadow-xs transition cursor-pointer inline-flex items-center gap-1.5';
+        navStats.setAttribute('aria-selected', 'true');
+        navPractice.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-inkSecondary hover:text-inkPrimary transition cursor-pointer';
+        navPractice.setAttribute('aria-selected', 'false');
+        badgeEl.textContent = 'Обзор';
+        renderStatsView(mainEl);
+        return;
+      }
+
+      // Экран 0: Старт с неповторяющейся мотивационной поддержкой
+      if (state.step === 'start') {
+        badgeEl.textContent = 'Старт';
+        const mot = state.currentMotivation || START_MOTIVATIONS[0];
+
+        mainEl.innerHTML = `
+          <section class="fade-step flex flex-col items-center text-center gap-5 py-2">
+            <div class="flex items-center justify-center gap-2">
+              ${getCatIllustrationSVG('тревога', 'w-14 h-14')}
+              ${getCatIllustrationSVG('ярость', 'w-14 h-14')}
+              ${getCatIllustrationSVG('истерика', 'w-14 h-14')}
+              ${getCatIllustrationSVG('пустота', 'w-14 h-14')}
+            </div>
+
+            <div class="space-y-1.5 max-w-md">
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-inkPrimary">
+                Поддержка в моменте
+              </h1>
+              <p class="text-xs sm:text-sm text-inkSecondary">
+                ${user.id === GUEST_ID ? 'Режим гостя • можно создать личный профиль в шапке' : `Рада видеть тебя, ${escapeHTML(user.name)}`}
+              </p>
+            </div>
+
+            <!-- Карточка неповторяющейся мотивационной фразы -->
+            <div class="w-full max-w-lg p-4 sm:p-5 rounded-3xl bg-surface border border-borderSubtle shadow-xs text-left space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accentViolet/10 text-accentViolet">
+                  Слово поддержки перед стартом
+                </span>
+                <button
+                  id="btn-refresh-motivation"
+                  type="button"
+                  aria-label="Показать другую мотивационную фразу"
+                  class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-surfaceRaised hover:bg-canvasSoft text-inkSecondary hover:text-accentViolet border border-borderSubtle transition cursor-pointer"
+                >
+                  ↻ Другая фраза
+                </button>
+              </div>
+              <p class="text-sm sm:text-base font-semibold text-inkPrimary leading-relaxed">
+                «${escapeHTML(mot.text)}»
+              </p>
+              <p class="text-xs text-inkSecondary leading-snug">
+                ${escapeHTML(mot.sub)}
+              </p>
+            </div>
+
+            <button
+              id="btn-start-main"
+              type="button"
+              class="w-full max-w-xs py-5 px-8 rounded-3xl text-xl font-extrabold tracking-wide bg-accentViolet text-white hover:bg-accentPlum active:scale-[0.98] shadow-xl shadow-accentViolet/25 transition cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-accentViolet/40"
+            >
+              Старт
+            </button>
+
+            <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-xs text-inkSecondary max-w-lg">
+              ${MAIN_COMMANDS.map(
+                (cmd) => `<span class="px-2.5 py-1 rounded-xl bg-surface border border-borderSubtle font-medium">${cmd.label}</span>`
+              ).join('')}
+            </div>
+          </section>
+        `;
+
+        document.getElementById('btn-refresh-motivation').addEventListener('click', refreshStartMotivation);
+        document.getElementById('btn-start-main').addEventListener('click', goToMainCommands);
+        return;
+      }
+
+      // Экран 1: Выбор основного состояния
+      if (state.step === 'main') {
+        badgeEl.textContent = 'Шаг 1/4';
+        mainEl.innerHTML = `
+          <section class="fade-step space-y-4">
+            <div class="space-y-1">
+              <h1 class="text-xl sm:text-2xl font-extrabold text-inkPrimary">
+                Что сейчас накрывает?
+              </h1>
+              <p class="text-sm text-inkSecondary">
+                Нажми на своего кота-состояние
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${MAIN_COMMANDS.map(
+                (cmd) => `
+                  <button
+                    type="button"
+                    data-main-cmd="${cmd.id}"
+                    class="main-cmd-btn text-left p-3.5 sm:p-4 rounded-3xl bg-surface hover:bg-surfaceRaised active:scale-[0.99] border border-borderSubtle hover:border-accentViolet/60 shadow-xs transition cursor-pointer flex items-center gap-3.5 min-h-[96px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accentViolet"
+                  >
+                    <div class="w-16 h-16 rounded-2xl bg-surfaceRaised border border-borderSubtle flex items-center justify-center shrink-0 p-1">
+                      ${getCatIllustrationSVG(cmd.id, 'w-14 h-14')}
+                    </div>
+                    <div class="space-y-1 min-w-0">
+                      <div class="text-lg font-extrabold text-inkPrimary lowercase">
+                        ${cmd.label}
+                      </div>
+                      <div class="text-xs sm:text-sm text-inkSecondary leading-snug">
+                        ${cmd.hint}
+                      </div>
+                    </div>
+                  </button>
+                `
+              ).join('')}
+            </div>
+          </section>
+        `;
+
+        mainEl.querySelectorAll('.main-cmd-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectMainCommand(btn.getAttribute('data-main-cmd'));
+          });
+        });
+        return;
+      }
+
+      // Экран 2: Выбор доп. команд
+      if (state.step === 'extras') {
+        badgeEl.textContent = 'Шаг 2/4';
+        const hasSelected = state.extras.length > 0;
+        const quickMods = EXTRA_MODIFIERS.filter((m) => m.group === 'quick');
+        const deepMods = EXTRA_MODIFIERS.filter((m) => m.group === 'deep');
+
+        const renderModRow = (mod) => {
+          const active = state.extras.includes(mod.id);
+          return `
+            <button
+              type="button"
+              data-extra-id="${mod.id}"
+              aria-pressed="${active}"
+              class="extra-pill-btn w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-left transition cursor-pointer active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-accentViolet ${
+                active
+                  ? 'bg-accentViolet/10 border-accentViolet text-inkPrimary shadow-xs'
+                  : 'bg-surface hover:bg-surfaceRaised border-borderSubtle text-inkPrimary'
+              }"
+            >
+              <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 min-w-0">
+                <span class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold w-fit ${
+                  active
+                    ? 'bg-accentViolet text-white'
+                    : mod.group === 'deep'
+                      ? 'bg-violet-100 text-accentViolet border border-violet-200'
+                      : 'bg-surfaceRaised text-inkPrimary border border-borderSubtle'
+                }">
+                  ${mod.label}
+                </span>
+                <span class="text-xs sm:text-sm ${active ? 'text-inkPrimary font-medium' : 'text-inkSecondary'}">
+                  ${mod.hint}
+                </span>
+              </div>
+
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                active
+                  ? 'bg-accentViolet/20 text-accentViolet'
+                  : 'bg-surfaceRaised text-inkSecondary'
+              }">
+                ${active ? 'Выбрано' : '+'}
+              </span>
+            </button>
+          `;
+        };
+
+        mainEl.innerHTML = `
+          <section class="fade-step space-y-4">
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-surface border border-borderSubtle shadow-xs">
+              ${getCatIllustrationSVG(state.mainCommand, 'w-12 h-12')}
+              <div>
+                <div class="inline-flex items-center gap-2">
+                  <span class="text-xs font-semibold text-inkSecondary">Состояние:</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-accentViolet/10 text-accentViolet">
+                    ${state.mainCommand}
+                  </span>
+                </div>
+                <h1 class="text-lg sm:text-xl font-extrabold text-inkPrimary">
+                  Доп. команды
+                </h1>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-inkSecondary px-1">
+                Условия прямо сейчас
+              </p>
+              <div class="flex flex-col gap-2">
+                ${quickMods.map(renderModRow).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+              <p class="text-xs font-bold uppercase tracking-wider text-accentViolet px-1">
+                Для глубокой проработки (когда есть время и силы)
+              </p>
+              <div class="flex flex-col gap-2">
+                ${deepMods.map(renderModRow).join('')}
+              </div>
+            </div>
+
+            <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+              <button
+                id="btn-no-extras"
+                type="button"
+                class="flex-1 py-4 px-5 rounded-2xl text-sm sm:text-base font-bold bg-surface hover:bg-surfaceRaised active:scale-[0.99] text-inkPrimary border border-borderSubtle shadow-xs transition cursor-pointer"
+              >
+                Без доп
+              </button>
+
+              <button
+                id="btn-show-exercises"
+                type="button"
+                class="flex-1 py-4 px-5 rounded-2xl text-sm sm:text-base font-extrabold transition cursor-pointer active:scale-[0.99] ${
+                  hasSelected
+                    ? 'bg-accentViolet text-white hover:bg-accentPlum shadow-lg shadow-accentViolet/25'
+                    : 'bg-surfaceRaised text-inkSecondary border border-borderSubtle hover:text-inkPrimary'
+                }"
+              >
+                ${hasSelected ? `Дальше (${state.extras.length})` : 'Дальше'}
+              </button>
+            </div>
+          </section>
+        `;
+
+        mainEl.querySelectorAll('.extra-pill-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            toggleExtraModifier(btn.getAttribute('data-extra-id'));
+          });
+        });
+
+        document.getElementById('btn-no-extras').addEventListener('click', () => {
+          goToDetailsStep(true);
+        });
+
+        document.getElementById('btn-show-exercises').addEventListener('click', () => {
+          goToDetailsStep(false);
+        });
+        return;
+      }
+
+      // Экран 3: Необязательные детали состояния
+      if (state.step === 'details') {
+        badgeEl.textContent = 'Шаг 3/4';
+        const contextChips = STATE_DETAIL_CHIPS[state.mainCommand] || [];
+        const hasDetails = state.detailChips.length > 0 || state.detailNote.trim().length > 0;
+
+        mainEl.innerHTML = `
+          <section class="fade-step space-y-4">
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-3xl bg-surface border border-borderSubtle shadow-xs">
+              <div class="flex items-center gap-3 min-w-0">
+                ${getCatIllustrationSVG(state.mainCommand, 'w-12 h-12')}
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-accentViolet/10 text-accentViolet">
+                      ${state.mainCommand}
+                    </span>
+                    ${
+                      state.extras.length > 0
+                        ? state.extras
+                            .map(
+                              (m) => `
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surfaceRaised text-inkSecondary border border-borderSubtle">
+                                  ${m}
+                                </span>
+                              `
+                            )
+                            .join('')
+                        : `<span class="text-xs text-inkSecondary">без доп</span>`
+                    }
+                  </div>
+                  <h1 class="text-lg sm:text-xl font-extrabold text-inkPrimary mt-0.5">
+                    Детали состояния
+                  </h1>
+                </div>
+              </div>
+
+              <button
+                id="btn-back-to-extras"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-bold bg-surfaceRaised hover:bg-canvasSoft text-inkSecondary hover:text-inkPrimary border border-borderSubtle transition cursor-pointer shrink-0"
+              >
+                ← Доп. команды
+              </button>
+            </div>
+
+            <div class="p-4 sm:p-5 rounded-3xl bg-surface border border-borderSubtle shadow-xs space-y-4">
+              <div class="space-y-1">
+                <h2 class="text-base sm:text-lg font-extrabold text-inkPrimary">
+                  Что именно сейчас происходит? <span class="text-xs font-semibold text-inkSecondary">(необязательно)</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-inkSecondary leading-relaxed">
+                  Отметь тег или опиши своими словами — текст и подбор упражнений перестроятся под твою ситуацию. Если сил нет — нажми «Пропустить».
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                ${contextChips
+                  .map((chip) => {
+                    const active = state.detailChips.includes(chip);
+                    return `
+                      <button
+                        type="button"
+                        data-detail-chip="${escapeHTML(chip)}"
+                        aria-pressed="${active}"
+                        class="detail-chip-btn px-3 py-2 rounded-2xl text-xs sm:text-sm font-semibold border transition cursor-pointer active:scale-[0.98] ${
+                          active
+                            ? 'bg-accentViolet text-white border-accentViolet shadow-xs'
+                            : 'bg-surfaceRaised hover:bg-canvasSoft text-inkPrimary border-borderSubtle'
+                        }"
+                      >
+                        ${active ? '✓ ' : '+ '}${escapeHTML(chip)}
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label for="detail-note-input" class="text-xs font-semibold text-inkSecondary">
+                    Своими словами (встроится в текст упражнений)
+                  </label>
+                  ${
+                    hasDetails
+                      ? `
+                        <button
+                          id="btn-clear-details"
+                          type="button"
+                          class="text-xs font-bold text-accentViolet hover:underline cursor-pointer"
+                        >
+                          Очистить
+                        </button>
+                      `
+                      : ''
+                  }
+                </div>
+                <textarea
+                  id="detail-note-input"
+                  rows="2"
+                  maxlength="240"
+                  placeholder="Например: поссорились, хочется написать резкое сообщение, боюсь ошибки на работе..."
+                  class="w-full rounded-2xl bg-surfaceRaised/70 focus:bg-surface border border-borderSubtle focus:border-accentViolet px-3.5 py-2.5 text-sm text-inkPrimary placeholder:text-inkSecondary/70 focus:outline-none focus:ring-2 focus:ring-accentViolet/25 resize-none transition"
+                >${escapeHTML(state.detailNote)}</textarea>
+              </div>
+            </div>
+
+            <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+              <button
+                id="btn-skip-details"
+                type="button"
+                class="flex-1 py-4 px-5 rounded-2xl text-sm sm:text-base font-bold bg-surface hover:bg-surfaceRaised active:scale-[0.99] text-inkPrimary border border-borderSubtle shadow-xs transition cursor-pointer"
+              >
+                Пропустить →
+              </button>
+
+              <button
+                id="btn-apply-details"
+                type="button"
+                class="flex-2 py-4 px-6 rounded-2xl text-sm sm:text-base font-extrabold bg-accentViolet hover:bg-accentPlum active:scale-[0.99] text-white shadow-lg shadow-accentViolet/25 transition cursor-pointer"
+              >
+                ${hasDetails ? 'Подобрать индивидуально →' : 'Показать упражнения →'}
+              </button>
+            </div>
+          </section>
+        `;
+
+        document.getElementById('btn-back-to-extras').addEventListener('click', () => {
+          state.step = 'extras';
+          render();
+        });
+
+        mainEl.querySelectorAll('.detail-chip-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            toggleDetailChip(btn.getAttribute('data-detail-chip'));
+          });
+        });
+
+        const noteInput = document.getElementById('detail-note-input');
+        noteInput.addEventListener('input', (e) => {
+          state.detailNote = e.target.value;
+          const applyBtn = document.getElementById('btn-apply-details');
+          if (applyBtn) {
+            const filled = state.detailChips.length > 0 || state.detailNote.trim().length > 0;
+            applyBtn.textContent = filled ? 'Подобрать индивидуально →' : 'Показать упражнения →';
+          }
+        });
+
+        const clearBtn = document.getElementById('btn-clear-details');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            state.detailChips = [];
+            state.detailNote = '';
+            render();
+          });
+        }
+
+        document.getElementById('btn-skip-details').addEventListener('click', () => {
+          openExercises(true);
+        });
+
+        document.getElementById('btn-apply-details').addEventListener('click', () => {
+          openExercises(false);
+        });
+        return;
+      }
+
+      // Экран 4: 3 персонализированных упражнения + "Нет" и "Стоп · Помогло"
+      if (state.step === 'exercises') {
+        badgeEl.textContent = 'Шаг 4/4';
+        const selectedExercises = pickExercises().slice(0, 3);
+        const combinedDetails = getCombinedDetailsText();
+
+        mainEl.innerHTML = `
+          <section class="fade-step space-y-4">
+            <div class="p-3.5 rounded-3xl bg-surface border border-borderSubtle shadow-xs space-y-2.5">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-14 h-14 rounded-2xl bg-surfaceRaised border border-borderSubtle flex items-center justify-center shrink-0 p-1">
+                    ${getCatIllustrationSVG(state.mainCommand, 'w-12 h-12')}
+                  </div>
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-accentViolet/15 text-accentViolet">
+                        ${state.mainCommand}
+                      </span>
+                      ${
+                        state.extras.length > 0
+                          ? state.extras
+                              .map(
+                                (m) => `
+                                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surfaceRaised text-inkPrimary border border-borderSubtle">
+                                    ${m}
+                                  </span>
+                                `
+                              )
+                              .join('')
+                          : `
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-surfaceRaised text-inkSecondary border border-borderSubtle">
+                              без доп
+                            </span>
+                          `
+                      }
+                    </div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-inkPrimary">
+                      Упражнения сейчас
+                    </h1>
+                  </div>
+                </div>
+
+                <button
+                  id="btn-edit-details"
+                  type="button"
+                  class="px-3 py-2 rounded-xl text-xs font-bold bg-surfaceRaised hover:bg-canvasSoft text-accentViolet border border-borderSubtle transition cursor-pointer shrink-0"
+                >
+                  ${combinedDetails ? 'Изменить детали' : '+ Детали'}
+                </button>
+              </div>
+
+              ${
+                combinedDetails
+                  ? `
+                    <div class="px-3 py-2 rounded-2xl bg-surfaceRaised/85 border border-borderSubtle text-xs text-inkPrimary flex items-center gap-2">
+                      <span class="font-bold text-accentViolet shrink-0">Контекст:</span>
+                      <span class="truncate">${escapeHTML(combinedDetails)}</span>
+                    </div>
+                  `
+                  : ''
+              }
+            </div>
+
+            <div class="space-y-3">
+              ${selectedExercises
+                .map(
+                  (ex, idx) => `
+                    <article class="p-4 sm:p-5 rounded-3xl bg-surface border ${
+                      ex.tailoredByDetail ? 'border-accentViolet/50' : 'border-borderSubtle'
+                    } shadow-xs space-y-2">
+                      <div class="flex items-start gap-3">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl text-sm font-extrabold bg-accentViolet/15 text-accentViolet shrink-0 mt-0.5">
+                          ${idx + 1}
+                        </span>
+                        <div class="space-y-1.5 min-w-0 flex-1">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            ${
+                              ex.school
+                                ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-canvasSoft text-inkSecondary border border-borderSubtle">${escapeHTML(ex.school)}</span>`
+                                : ''
+                            }
+                            ${
+                              ex.tailoredByDetail
+                                ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-accentViolet/10 text-accentViolet">под твои детали</span>`
+                                : ''
+                            }
+                          </div>
+                          <h2 class="text-base sm:text-lg font-bold text-inkPrimary leading-snug">
+                            ${escapeHTML(ex.title)}
+                          </h2>
+                          <p class="text-sm sm:text-base text-inkSecondary leading-relaxed">
+                            ${escapeHTML(ex.action)}
+                          </p>
+                          ${
+                            ex.adaptedNote
+                              ? `
+                                <p class="text-xs sm:text-sm text-accentViolet bg-surfaceRaised border border-borderSubtle rounded-2xl px-3 py-2 font-medium leading-relaxed">
+                                  ${escapeHTML(ex.adaptedNote)}
+                                </p>
+                              `
+                              : ''
+                          }
+                        </div>
+                      </div>
+                    </article>
+                  `
+                )
+                .join('')}
+            </div>
+
+            <div class="pt-1 grid grid-cols-2 gap-3">
+              <button
+                id="btn-no-exercises"
+                type="button"
+                class="py-4 px-4 rounded-2xl text-base font-extrabold bg-surface hover:bg-surfaceRaised active:scale-[0.99] text-inkPrimary border border-borderSubtle shadow-xs transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accentViolet"
+              >
+                Нет
+              </button>
+
+              <button
+                id="btn-stop-exercises"
+                type="button"
+                class="py-4 px-4 rounded-2xl text-base font-extrabold bg-accentViolet hover:bg-accentPlum active:scale-[0.99] text-white shadow-lg shadow-accentViolet/25 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accentViolet"
+              >
+                Стоп · Помогло
+              </button>
+            </div>
+          </section>
+        `;
+
+        document.getElementById('btn-edit-details').addEventListener('click', () => {
+          state.step = 'details';
+          render();
+        });
+        document.getElementById('btn-no-exercises').addEventListener('click', cycleExercisesWithNo);
+        document.getElementById('btn-stop-exercises').addEventListener('click', openStopModal);
+        return;
+      }
+
+      // Экран 5: Поддерживающее завершение после оценки и мягкое возвращение в реальность
+      if (state.step === 'aftercare' && state.lastAftercareData) {
+        badgeEl.textContent = 'Поддержка';
+        const data = state.lastAftercareData;
+
+        mainEl.innerHTML = `
+          <section class="fade-step space-y-5 py-2">
+            <div class="p-5 sm:p-6 rounded-3xl bg-surface border border-borderSubtle shadow-xs space-y-4">
+              <div class="flex items-center gap-3.5">
+                <div class="w-16 h-16 rounded-2xl bg-surfaceRaised border border-borderSubtle flex items-center justify-center shrink-0 p-1">
+                  ${getCatIllustrationSVG('поддержка', 'w-14 h-14')}
+                </div>
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-accentViolet/10 text-accentViolet">
+                      ${escapeHTML(data.stateId)}
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                      data.relieved
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                        : 'bg-amber-100 text-amber-800 border border-amber-200'
+                    }">
+                      ${escapeHTML(data.outcomeLabel)} • ${data.rating}/5
+                    </span>
+                  </div>
+                  <h1 class="text-lg sm:text-xl font-extrabold text-inkPrimary leading-tight">
+                    Ты позаботилась о себе
+                  </h1>
+                </div>
+              </div>
+
+              <!-- Похвала и поддержка под оценку -->
+              <div class="p-4 rounded-2xl bg-surfaceRaised/85 border border-borderSubtle space-y-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-accentViolet">
+                  Поддержка для тебя
+                </span>
+                <p class="text-sm sm:text-base font-semibold text-inkPrimary leading-relaxed">
+                  ${escapeHTML(data.support.praise)}
+                </p>
+              </div>
+
+              <!-- Мягкое заземление и переход в реальность -->
+              <div class="p-4 rounded-2xl bg-canvasSoft/80 border border-borderSubtle space-y-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-inkSecondary">
+                  Мягкий шаг в реальность
+                </span>
+                <p class="text-xs sm:text-sm text-inkPrimary leading-relaxed">
+                  ${escapeHTML(data.support.reality)}
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                id="btn-aftercare-stats"
+                type="button"
+                class="py-4 px-5 rounded-2xl text-sm sm:text-base font-bold bg-surface hover:bg-surfaceRaised active:scale-[0.99] text-inkPrimary border border-borderSubtle shadow-xs transition cursor-pointer"
+              >
+                Открыть статистику
+              </button>
+
+              <button
+                id="btn-aftercare-home"
+                type="button"
+                class="py-4 px-5 rounded-2xl text-sm sm:text-base font-extrabold bg-accentViolet hover:bg-accentPlum active:scale-[0.99] text-white shadow-lg shadow-accentViolet/25 transition cursor-pointer"
+              >
+                Вернуться в день (на Старт)
+              </button>
+            </div>
+          </section>
+        `;
+
+        document.getElementById('btn-aftercare-stats').addEventListener('click', () => {
+          switchView('stats');
+        });
+        document.getElementById('btn-aftercare-home').addEventListener('click', () => {
+          resetToStart(true);
+        });
+      }
+    }
+
+    // Обработчики верхней панели и модальных окон
+    document.getElementById('nav-practice').addEventListener('click', () => switchView('practice'));
+    document.getElementById('nav-stats').addEventListener('click', () => switchView('stats'));
+    document.getElementById('btn-top-start').addEventListener('click', () => resetToStart(true));
+    document.getElementById('btn-open-profile').addEventListener('click', () => openProfileModal('switch'));
+    document.getElementById('btn-open-feedback').addEventListener('click', openFeedbackModal);
+
+    document.getElementById('btn-close-modal').addEventListener('click', closeStopModal);
+    document.getElementById('btn-cancel-stop').addEventListener('click', closeStopModal);
+    document.getElementById('btn-save-stop').addEventListener('click', saveCompletedSession);
+
+    document.getElementById('stop-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'stop-modal') closeStopModal();
+    });
+    document.getElementById('profile-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'profile-modal') closeProfileModal();
+    });
+    document.getElementById('feedback-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'feedback-modal') closeFeedbackModal();
+    });
+
+    // Первый рендер
+    render();
+  </script>
+</body>
+</html>
