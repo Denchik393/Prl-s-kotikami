@@ -5105,25 +5105,16 @@
     checkSwitch();
   })();
 </script>
-<script>
-  (function unlockTaps() {
-    const getModal = () => document.getElementById('p-code-input')?.closest('.fixed');
-    function apply(open) {
-      const m = getModal();
-      if (!m) return;
-      m.dataset.open = open ? '1' : '0';
-      m.classList.toggle('hidden', !open);
-      m.style.cssText = open
-        ? 'display:block!important;pointer-events:auto!important;visibility:visible!important;'
-        : 'display:none!important;pointer-events:none!important;visibility:hidden!important;';
-    }
-    document.addEventListener('click', (e) => {
-      if (e.target.closest('#p-close')) { e.stopImmediatePropagation(); apply(false); return; }
-      const b = e.target.closest('button');
-      if (b && b.textContent.trim() === 'Партнёр') setTimeout(() => apply(true), 60);
+<<script>
+  (function tapProbe() {
+    const tag = document.createElement('div');
+    tag.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:99999;background:#111;color:#fff;font:11px/1.3 monospace;padding:4px 8px;border-radius:8px;pointer-events:none;max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    tag.textContent = 'tap: ждём';
+    document.body.appendChild(tag);
+    document.addEventListener('pointerdown', (e) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      tag.textContent = el ? `${el.tagName}#${el.id}.${String(el.className).slice(0, 45)}` : 'null';
     }, true);
-    setInterval(() => { if (getModal()?.dataset.open !== '1') apply(false); }, 200);
-    apply(false);
   })();
 </script>
 
