@@ -2819,6 +2819,7 @@
         };
         state.feedbackHistory.unshift(record);
         saveFeedbackHistory(state.feedbackHistory);
+        window.kotikiCloud?.sendFeedback(`[${record.categoryLabel} | ${record.rating}/5] ${record.userName}: ${record.message}${record.contact ? ' | контакт: ' + record.contact : ''}`);
         state.feedbackText = '';
         closeFeedbackModal();
         showToast('Спасибо! Отзыв сохранён');
