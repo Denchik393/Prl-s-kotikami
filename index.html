@@ -4179,81 +4179,131 @@
     const LINK_KEY = 'kotiki_partner_link';
     const OUTCOMES = {
       relieved: 'Стало легче',
+      better: 'Стало заметно легче',
       partly: 'Стало чуть легче',
       partial: 'Стало чуть легче',
       not_yet: 'Пока ещё тяжело',
     };
     const KNOWN_MODS = new Set(Object.keys(PARTNER_MOD_GUIDE));
 
+    const DEEP_FEELS = {
+      'ярость': 'Внутри не «плохой характер», а резкий скачок тревоги и боли, который тело маскирует под злость. В пике сужается внимание: интонация, пауза или спор читаются как нападение, а потом часто накрывает стыд.',
+      'чб': 'Мозг спасается от перегруза простым делением на «свой / чужой» и «идеально / катастрофа». Прошлое тепло на время стирается из ощущения — это симптом волны, а не приговор отношениям.',
+      'истерика': 'Нервная система сбросила напряжение наружу: слёзы, дрожь или ком в горле выматывают физически. Человеку может быть одновременно больно и неловко, что «не держится».',
+      'тревога': 'Тело ведёт себя так, будто угроза уже случилась: сердце частит, внимание выхватывает худшее. Неопределённость и молчание ощущаются тяжелее, чем честная короткая рамка.',
+      'пустота': 'После перегруза психика приглушает громкость: внутри серо, далеко и как за стеклом. Это не равнодушие к вам, а защитное отключение, когда чувствовать слишком больно.',
+      'отвержение': 'Даже перенос встречи или усталый голос бьют как «я не нужен». Боль почти телесная, поэтому человек либо цепляется за подтверждение, либо резко закрывается первым.',
+      'туман': 'Внимание рассыпается: слова вязнут, простые решения кажутся горой. Чем больше вопросов «чего ты хочешь», тем сильнее чувство беспомощности.',
+      'накрутка': 'Мысли крутят один и тот же страх, пытаясь заранее защититься от боли. Остановить это приказом «не думай» не выходит — нужен сброс через тело и время.',
+    };
+
     const STATE_PLAYBOOK = {
       'ярость': {
-        say: '«Я вижу, как сильно накрыло. Не спорю — давай паузу, я никуда не деваюсь».',
-        avoid: 'Не читайте мораль, не перебивайте и не грозите расставанием.',
+        say: '«Вижу, как сильно накрыло. Не спорю — беру паузу, я никуда не деваюсь».',
+        avoid: 'Не читайте нотаций, не перебивайте и не грозите уходом.',
       },
       'чб': {
-        say: '«Сейчас всё кажется либо провалом, либо идеалом. Давай не решать судьбу прямо сейчас».',
-        avoid: 'Не доказывайте цифрами, что «на самом деле всё хорошо».',
+        say: '«Сейчас всё кажется либо провалом, либо идеалом. Не решаем судьбу в эту минуту».',
+        avoid: 'Не доказывайте списком фактов, что «на самом деле всё хорошо».',
       },
       'истерика': {
         say: '«Можно плакать, я рядом. Отвечать ничего не нужно».',
-        avoid: 'Не просите «успокойся» и не засыпайте вопросами «что случилось».',
+        avoid: 'Не говорите «успокойся» и не допрашивайте «из-за чего всё».',
       },
       'тревога': {
-        say: '«Я здесь, всё предсказуемо. Напишу через 20 минут, отвечать не обязательно».',
-        avoid: 'Не пропадайте молча и не бросайте сухое «ок» без пояснения.',
+        say: '«Я здесь. Напишу через 20 минут, отвечать не обязательно».',
+        avoid: 'Не исчезайте молча и не кидайте сухое «ок» без ориентира по времени.',
       },
       'пустота': {
-        say: '«Не надо ничего изображать. Просто побуду рядом или оставлю чай».',
-        avoid: 'Не тормошите и не уговаривайте срочно «развеяться».',
+        say: '«Не нужно изображать бодрость. Побуду рядом или оставлю тёплое питьё».',
+        avoid: 'Не тормошите и не тащите срочно «развеяться».',
       },
       'отвержение': {
-        say: '«Я не ухожу и не злюсь на тебя. Если мне нужна пауза, вернусь ровно в [время]».',
-        avoid: 'Не отмахивайтесь фразой «опять ты накручиваешь».',
+        say: '«Я не ухожу и не злюсь. Если мне нужен перерыв, вернусь ровно в [время]».',
+        avoid: 'Не отмахивайтесь фразой «опять накручиваешь».',
       },
       'туман': {
-        say: '«Выбирать ничего не нужно: принесу воды, а ты просто полежи».',
-        avoid: 'Не задавайте открытых вопросов вроде «чем тебе помочь?».',
+        say: '«Выбирать ничего не надо: принесу воды, а ты просто полежи».',
+        avoid: 'Не задавайте открытых вопросов вроде «чем помочь?».',
       },
       'накрутка': {
-        say: '«Мысли сейчас гоняют по кругу. Давай на 5 минут вернёмся в тело: вода или окно».',
-        avoid: 'Не разбирайте десятый сценарий «а вдруг» — это подливает топлива.',
+        say: '«Мысли сейчас гоняют по кругу. Давай на 5 минут в тело — вода или окно».',
+        avoid: 'Не разбирайте десятое «а вдруг» — это кормит тревогу.',
       },
     };
 
     const MOD_STEPS = {
-      'лежа': 'Принесите воду, плед или зарядку к кровати — не зовите на кухню.',
-      'люди': 'Договоритесь о тихом сигнале (эмодзи/касание) и не обсуждайте состояние при всех.',
-      'тихо': 'Пишите текстом вместо звонков и голосовых, убавьте звук вокруг.',
+      'лежа': 'Принесите воду, плед или зарядку к кровати — не зовите вставать.',
+      'люди': 'Договоритесь о тихом знаке и не обсуждайте состояние при посторонних.',
+      'тихо': 'Пишите текстом вместо звонков и голосовых, уберите лишний шум.',
       'быстро': 'Уложитесь в 1–2 короткие фразы без предыстории.',
-      'руки': 'Подайте что-то фактурное — плед, тёплую кружку, антистресс.',
-      'глаза': 'Не ждите, что сообщение прочитают сразу; лучше тихое присутствие.',
-      'силы ноль': 'Снимите бытовые мелочи (еда, свет, дела) без отчёта и похвалы.',
-      'фокус': 'Не перескакивайте с темы на тему, пока человек держит ритм.',
-      'один шаг': 'Предложите ровно одно действие: «глоток воды?» — и всё.',
+      'руки': 'Подайте что-то фактурное — плед, тёплую кружку, предмет покрутить.',
+      'глаза': 'Не ждите быстрого ответа на текст; лучше спокойное присутствие.',
+      'силы ноль': 'Снимите бытовые мелочи (вода, свет, еда) без отчёта.',
+      'фокус': 'Не перескакивайте на новые темы, пока человек держит ритм.',
+      'один шаг': 'Предложите ровно одно действие: «глоток воды?» — и пауза.',
       'глубоко': 'Не торопите; если позовёт поговорить, больше слушайте, чем чините.',
-      'дневник': 'Дайте 15–20 минут личного пространства и не заглядывайте в записи.',
-      'анализ': 'Не подсовывайте готовые выводы — спросите, нужна ли вообще обратная связь.',
-      'смысл': 'Отметьте сам факт заботы о себе, без оценки «правильно / неправильно».',
+      'дневник': 'Дайте 15–20 минут уединения и не заглядывайте в записи.',
+      'анализ': 'Не выдавайте готовых выводов — спросите, нужно ли ваше мнение.',
+      'смысл': 'Заметьте сам шаг заботы о себе, без оценки «правильно / нет».',
       'без доп': 'Спросите закрыто: «побыть рядом или дать 15 минут тишины?».',
     };
 
-    function buildActionPlan(stateId, modList, outcome) {
+    const PARTNER_CHEER = {
+      low: [
+        'Слабый эффект — не ваш провал. Ваша задача сейчас не погасить бурю, а быть тихим берегом.',
+        'Если накрывает и вас, скажите время возврата и выдохните 5 минут в другой комнате.',
+        'Держать границу без крика — уже огромная помощь, даже если снаружи пока не видно.',
+      ],
+      mid: [
+        'Частичный спад — это уже движение. Не дожимайте разговор, дайте волне сойти самой.',
+        'Не нужно идеальных слов: ровный тон и предсказуемость лечат сильнее длинных речей.',
+      ],
+      high: [
+        'Упражнение сработало — не тратьте силы на подвиги, сейчас лучше всего беречь тишину.',
+        'Хороший знак: человек сам опёрся на навык. Ваша роль — не перегрузить и не обесценить.',
+      ],
+    };
+
+    function getEffectTier(outcome, rating) {
+      const r = Number(rating || 0);
+      if (outcome === 'not_yet' || (r > 0 && r <= 2)) return 'low';
+      if (outcome === 'relieved' || outcome === 'better' || r >= 4) return 'high';
+      return 'mid';
+    }
+
+    function buildActionPlan(stateId, modList, outcome, rating) {
       const stKey = String(stateId || '').toLowerCase();
       const pb = STATE_PLAYBOOK[stKey] || {
         say: '«Я рядом, отвечать длинно не нужно».',
         avoid: 'Не спорьте и не требуйте объяснений в пике.',
       };
-      const steps = modList.map((m) => MOD_STEPS[m]).filter(Boolean);
-      if (outcome === 'not_yet') {
-        steps.unshift('Волна ещё держится: не начинайте разбор конфликта, просто снизьте нагрузку.');
-      } else if (outcome === 'relieved') {
-        steps.push('Стало легче, но запас сил хрупкий — не нагружайте сразу сложными разговорами.');
-      } else if (outcome === 'partly' || outcome === 'partial') {
-        steps.push('Отпустило частично: оставьте право на паузу ещё на 15–30 минут.');
+      const tier = getEffectTier(outcome, rating);
+      const steps = [];
+
+      if (tier === 'low') {
+        steps.push('Упражнения почти не сняли волну — переключитесь на живую опору: присутствие, воду, тепло и минимум слов.');
+        steps.push('Возьмите руль простых решений на себя: не спрашивайте «что делать», предложите 1 понятный вариант.');
+        steps.push(...modList.map((m) => MOD_STEPS[m]).filter(Boolean));
+        steps.push(`Что сказать: ${pb.say}`);
+        steps.push(`Чего не делать: ${pb.avoid}`);
+        steps.push('Разбор причин отложите: к теме возвращайтесь только когда оба остыли.');
+      } else if (tier === 'high') {
+        steps.push('Пик спал — не вкладывайте лишние силы: хватит короткого тёплого контакта без допроса «ну как ты».');
+        const firstMod = modList.map((m) => MOD_STEPS[m]).filter(Boolean)[0];
+        if (firstMod) steps.push(`С учётом состояния: ${firstMod}`);
+        steps.push('Оставьте спокойный фон — чай, плед, обычное дело рядом, без резких тем.');
+        steps.push('Если хочется отметить опору, коротко: «рад(а), что стало легче, я рядом».');
+      } else {
+        steps.push('Отпустило наполовину — запас хрупкий, держите темп медленным ещё 15–30 минут.');
+        steps.push(...modList.slice(0, 2).map((m) => MOD_STEPS[m]).filter(Boolean));
+        steps.push(`Что сказать: ${pb.say}`);
+        steps.push(`Чего не делать: ${pb.avoid}`);
       }
-      steps.push(`Что сказать: ${pb.say}`);
-      steps.push(`Чего не делать: ${pb.avoid}`);
-      return steps;
+
+      const pool = PARTNER_CHEER[tier];
+      const cheer = pool[Math.abs((Number(rating) || 0) + stKey.length) % pool.length];
+      return { tier, steps, cheer };
     }
 
     const btn = document.createElement('button');
@@ -4285,18 +4335,17 @@
 
     async function loadSignals(code) {
       const list = box.querySelector('#p-list');
-            const ruToLat = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X' };
+      const ruToLat = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X' };
       const clean = String(code || '')
         .trim()
         .toUpperCase()
         .replace(/[АВЕКМНОРСТХ]/g, (ch) => ruToLat[ch] || ch);
-
       if (!clean) return;
       localStorage.setItem(LINK_KEY, clean);
       list.textContent = 'Загружаю...';
 
       const url = `${SUPABASE_URL}/rest/v1/partner_signals?partner_code=eq.${encodeURIComponent(clean)}&order=created_at.desc&limit=10`;
-            const res = await fetch(url, {
+      const res = await fetch(url, {
         headers: {
           apikey: SUPABASE_KEY,
           Accept: 'application/json',
@@ -4306,41 +4355,61 @@
         list.textContent = `Ошибка ${res.status}: ` + (await res.text());
         return;
       }
-      const rows = await res.json();
+            const rows = await res.json();
       if (!rows.length) {
         list.textContent = 'Пока нет сигналов по коду ' + clean;
         return;
       }
 
-
       list.innerHTML = '';
+      const modeTitle = {
+        low: 'Нужна плотная бережная опора',
+        mid: 'Переходный режим: не торопим',
+        high: 'Мягкий режим: минимум затрат',
+      };
+
       rows.forEach((r) => {
-        const fromBtns = (Array.isArray(r.buttons) ? r.buttons : []).filter((b) => KNOWN_MODS.has(String(b).toLowerCase()));
-        const modList = [...new Set(fromBtns.length ? fromBtns : [String(r.modifier || 'без доп').toLowerCase()])];
+        const stKey = String(r.state_id || '').toLowerCase();
+        const fromBtns = (Array.isArray(r.buttons) ? r.buttons : []).filter((b) =>
+          KNOWN_MODS.has(String(b).toLowerCase())
+        );
+        const modList = [
+          ...new Set(fromBtns.length ? fromBtns : [String(r.modifier || 'без доп').toLowerCase()]),
+        ];
         const info = window.kotikiCloud.explainForPartner(r.state_id, modList[0]);
-        const dt = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(r.created_at));
+        const deepFeels = DEEP_FEELS[stKey] || info.feels;
+        const dt = new Intl.DateTimeFormat('ru-RU', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        }).format(new Date(r.created_at));
         const outcomeText = OUTCOMES[r.outcome] || r.outcome || 'не отмечено';
         const ratingText = r.rating ? `${r.rating}/5` : '—';
         const resHtml = modList
-          .map((m) => `<li><b>${esc(m)}:</b> ${esc(window.kotikiCloud.explainForPartner(r.state_id, m).resource)}</li>`)
+          .map(
+            (m) =>
+              `<li><b>${esc(m)}:</b> ${esc(window.kotikiCloud.explainForPartner(r.state_id, m).resource)}</li>`
+          )
           .join('');
-        const planHtml = buildActionPlan(r.state_id, modList, r.outcome)
-          .map((step) => `<li>${esc(step)}</li>`)
-          .join('');
+        const plan = buildActionPlan(r.state_id, modList, r.outcome, r.rating);
+        const planHtml = plan.steps.map((step) => `<li>${esc(step)}</li>`).join('');
 
         const card = document.createElement('div');
-        card.className = 'p-3.5 rounded-2xl bg-surfaceRaised border border-borderSubtle space-y-2 leading-relaxed';
+        card.className =
+          'p-3.5 rounded-2xl bg-surfaceRaised border border-borderSubtle space-y-2 leading-relaxed';
         card.innerHTML = `
           <div class="flex justify-between gap-2 font-extrabold text-inkPrimary">
             <span>${esc(r.state_id || 'Состояние не указано')}</span>
             <span class="text-inkSecondary font-semibold">${esc(dt)}</span>
           </div>
           <div class="text-inkSecondary"><b>После практики:</b> ${esc(outcomeText)} · оценка ${esc(ratingText)}</div>
-          <div><b>Что сейчас внутри:</b> ${esc(info.feels)}</div>
+          <div><b>Что сейчас внутри:</b> ${esc(deepFeels)}</div>
           <div><b>Ресурсы и ограничения:</b><ul class="list-disc pl-4 mt-1 space-y-0.5">${resHtml}</ul></div>
           <div class="p-2.5 rounded-xl bg-surface border border-borderSubtle">
-            <b>Пошагово прямо сейчас:</b>
+            <b>${esc(modeTitle[plan.tier])}:</b>
             <ol class="list-decimal pl-4 mt-1 space-y-1">${planHtml}</ol>
+          </div>
+          <div class="p-2.5 rounded-xl bg-canvasSoft border border-borderSubtle">
+            <b>Опора для вас:</b> ${esc(plan.cheer)}
           </div>
           <div class="text-[11px] text-inkSecondary">Нажато: ${esc((r.buttons || []).join(' → ') || '—')}</div>`;
         list.appendChild(card);
@@ -4359,7 +4428,9 @@
     box.querySelector('#p-load').onclick = () => loadSignals(box.querySelector('#p-code-input').value);
   })();
 </script>
+
 <script>
+
   (function initRegistrationGender() {
     const KEY = 'kotiki_genders_v1'; // { user: 'f'|'m'|'n', partner: 'f'|'m'|'n' }
 
