@@ -4672,6 +4672,35 @@
     new MutationObserver(mountIfStatsTab).observe(document.getElementById('main-content'), { childList: true });
   })();
 </script>
+<script>
+  (function fixPartnerButton() {
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.textContent.trim() !== 'Партнёр') return;
+
+      const input = document.getElementById('p-code-input');
+      const modal = input?.closest('.fixed');
+      if (!modal) {
+        alert('Окно партнёра не создалось — ошибка в скрипте выше');
+        return;
+      }
+
+      try {
+        const myCodeEl = document.getElementById('p-my-code');
+        const fixed = (localStorage.getItem('kotiki_fixed_partner_code') || '').trim().toUpperCase();
+        const code = fixed || 'KOT-3959';
+        if (myCodeEl) myCodeEl.textContent = `Ваш код для близкого: ${code}`;
+
+        const saved = localStorage.getItem('kotiki_partner_link') || '';
+        input.value = saved;
+        modal.classList.remove('hidden');
+        if (saved) document.getElementById('p-load')?.click();
+      } catch (err) {
+        alert('Ошибка кнопки Партнёр: ' + (err?.message || err));
+      }
+    }, true);
+  })();
+</script>
 
 </body>
 </html>
