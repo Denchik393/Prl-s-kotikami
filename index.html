@@ -4174,6 +4174,176 @@
     },
   };
 </script>
+<script>
+  (function initPartnerDrawer() {
+    const LINK_KEY = 'kotiki_partner_link';
+    const OUTCOMES = {
+      relieved: 'Стало легче',
+      partly: 'Стало чуть легче',
+      partial: 'Стало чуть легче',
+      not_yet: 'Пока ещё тяжело',
+    };
+    const KNOWN_MODS = new Set(Object.keys(PARTNER_MOD_GUIDE));
+
+    const STATE_PLAYBOOK = {
+      'ярость': {
+        say: '«Я вижу, как сильно накрыло. Не спорю — давай паузу, я никуда не деваюсь».',
+        avoid: 'Не читайте мораль, не перебивайте и не грозите расставанием.',
+      },
+      'чб': {
+        say: '«Сейчас всё кажется либо провалом, либо идеалом. Давай не решать судьбу прямо сейчас».',
+        avoid: 'Не доказывайте цифрами, что «на самом деле всё хорошо».',
+      },
+      'истерика': {
+        say: '«Можно плакать, я рядом. Отвечать ничего не нужно».',
+        avoid: 'Не просите «успокойся» и не засыпайте вопросами «что случилось».',
+      },
+      'тревога': {
+        say: '«Я здесь, всё предсказуемо. Напишу через 20 минут, отвечать не обязательно».',
+        avoid: 'Не пропадайте молча и не бросайте сухое «ок» без пояснения.',
+      },
+      'пустота': {
+        say: '«Не надо ничего изображать. Просто побуду рядом или оставлю чай».',
+        avoid: 'Не тормошите и не уговаривайте срочно «развеяться».',
+      },
+      'отвержение': {
+        say: '«Я не ухожу и не злюсь на тебя. Если мне нужна пауза, вернусь ровно в [время]».',
+        avoid: 'Не отмахивайтесь фразой «опять ты накручиваешь».',
+      },
+      'туман': {
+        say: '«Выбирать ничего не нужно: принесу воды, а ты просто полежи».',
+        avoid: 'Не задавайте открытых вопросов вроде «чем тебе помочь?».',
+      },
+      'накрутка': {
+        say: '«Мысли сейчас гоняют по кругу. Давай на 5 минут вернёмся в тело: вода или окно».',
+        avoid: 'Не разбирайте десятый сценарий «а вдруг» — это подливает топлива.',
+      },
+    };
+
+    const MOD_STEPS = {
+      'лежа': 'Принесите воду, плед или зарядку к кровати — не зовите на кухню.',
+      'люди': 'Договоритесь о тихом сигнале (эмодзи/касание) и не обсуждайте состояние при всех.',
+      'тихо': 'Пишите текстом вместо звонков и голосовых, убавьте звук вокруг.',
+      'быстро': 'Уложитесь в 1–2 короткие фразы без предыстории.',
+      'руки': 'Подайте что-то фактурное — плед, тёплую кружку, антистресс.',
+      'глаза': 'Не ждите, что сообщение прочитают сразу; лучше тихое присутствие.',
+      'силы ноль': 'Снимите бытовые мелочи (еда, свет, дела) без отчёта и похвалы.',
+      'фокус': 'Не перескакивайте с темы на тему, пока человек держит ритм.',
+      'один шаг': 'Предложите ровно одно действие: «глоток воды?» — и всё.',
+      'глубоко': 'Не торопите; если позовёт поговорить, больше слушайте, чем чините.',
+      'дневник': 'Дайте 15–20 минут личного пространства и не заглядывайте в записи.',
+      'анализ': 'Не подсовывайте готовые выводы — спросите, нужна ли вообще обратная связь.',
+      'смысл': 'Отметьте сам факт заботы о себе, без оценки «правильно / неправильно».',
+      'без доп': 'Спросите закрыто: «побыть рядом или дать 15 минут тишины?».',
+    };
+
+    function buildActionPlan(stateId, modList, outcome) {
+      const stKey = String(stateId || '').toLowerCase();
+      const pb = STATE_PLAYBOOK[stKey] || {
+        say: '«Я рядом, отвечать длинно не нужно».',
+        avoid: 'Не спорьте и не требуйте объяснений в пике.',
+      };
+      const steps = modList.map((m) => MOD_STEPS[m]).filter(Boolean);
+      if (outcome === 'not_yet') {
+        steps.unshift('Волна ещё держится: не начинайте разбор конфликта, просто снизьте нагрузку.');
+      } else if (outcome === 'relieved') {
+        steps.push('Стало легче, но запас сил хрупкий — не нагружайте сразу сложными разговорами.');
+      } else if (outcome === 'partly' || outcome === 'partial') {
+        steps.push('Отпустило частично: оставьте право на паузу ещё на 15–30 минут.');
+      }
+      steps.push(`Что сказать: ${pb.say}`);
+      steps.push(`Чего не делать: ${pb.avoid}`);
+      return steps;
+    }
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Партнёр';
+    btn.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-surface hover:bg-surfaceRaised text-accentViolet border border-borderSubtle shadow-xs cursor-pointer';
+    document.querySelector('header .flex.items-center')?.prepend(btn);
+
+    const box = document.createElement('div');
+    box.className = 'hidden fixed inset-0 z-50 bg-inkPrimary/45 flex items-end sm:items-center justify-center p-3';
+    box.innerHTML = `
+      <div class="w-full max-w-md rounded-3xl bg-surface border border-borderSubtle shadow-2xl p-5 space-y-3 max-h-[88vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-inkPrimary">Режим партнёра</h2>
+          <button id="p-close" type="button" class="w-8 h-8 rounded-xl bg-surfaceRaised font-bold">✕</button>
+        </div>
+        <p id="p-my-code" class="text-xs text-inkSecondary"></p>
+        <div class="flex gap-2">
+          <input id="p-code-input" type="text" placeholder="Код близкого, например KOT-1234" class="flex-1 px-3 py-2 rounded-xl border border-borderSubtle text-sm" />
+          <button id="p-load" type="button" class="px-4 py-2 rounded-xl bg-accentViolet text-white text-xs font-bold">Открыть</button>
+        </div>
+        <div id="p-list" class="space-y-3 text-xs"></div>
+      </div>`;
+    document.body.appendChild(box);
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function loadSignals(code) {
+      const list = box.querySelector('#p-list');
+      const clean = String(code || '').trim().toUpperCase();
+      if (!clean) return;
+      localStorage.setItem(LINK_KEY, clean);
+      list.textContent = 'Загружаю...';
+
+      const url = `${SUPABASE_URL}/rest/v1/partner_signals?partner_code=eq.${encodeURIComponent(clean)}&order=created_at.desc&limit=10`;
+      const res = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
+      const rows = res.ok ? await res.json() : [];
+      if (!rows.length) {
+        list.textContent = 'Пока нет сигналов по коду ' + clean;
+        return;
+      }
+
+      list.innerHTML = '';
+      rows.forEach((r) => {
+        const fromBtns = (Array.isArray(r.buttons) ? r.buttons : []).filter((b) => KNOWN_MODS.has(String(b).toLowerCase()));
+        const modList = [...new Set(fromBtns.length ? fromBtns : [String(r.modifier || 'без доп').toLowerCase()])];
+        const info = window.kotikiCloud.explainForPartner(r.state_id, modList[0]);
+        const dt = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(r.created_at));
+        const outcomeText = OUTCOMES[r.outcome] || r.outcome || 'не отмечено';
+        const ratingText = r.rating ? `${r.rating}/5` : '—';
+        const resHtml = modList
+          .map((m) => `<li><b>${esc(m)}:</b> ${esc(window.kotikiCloud.explainForPartner(r.state_id, m).resource)}</li>`)
+          .join('');
+        const planHtml = buildActionPlan(r.state_id, modList, r.outcome)
+          .map((step) => `<li>${esc(step)}</li>`)
+          .join('');
+
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-surfaceRaised border border-borderSubtle space-y-2 leading-relaxed';
+        card.innerHTML = `
+          <div class="flex justify-between gap-2 font-extrabold text-inkPrimary">
+            <span>${esc(r.state_id || 'Состояние не указано')}</span>
+            <span class="text-inkSecondary font-semibold">${esc(dt)}</span>
+          </div>
+          <div class="text-inkSecondary"><b>После практики:</b> ${esc(outcomeText)} · оценка ${esc(ratingText)}</div>
+          <div><b>Что сейчас внутри:</b> ${esc(info.feels)}</div>
+          <div><b>Ресурсы и ограничения:</b><ul class="list-disc pl-4 mt-1 space-y-0.5">${resHtml}</ul></div>
+          <div class="p-2.5 rounded-xl bg-surface border border-borderSubtle">
+            <b>Пошагово прямо сейчас:</b>
+            <ol class="list-decimal pl-4 mt-1 space-y-1">${planHtml}</ol>
+          </div>
+          <div class="text-[11px] text-inkSecondary">Нажато: ${esc((r.buttons || []).join(' → ') || '—')}</div>`;
+        list.appendChild(card);
+      });
+    }
+
+    btn.onclick = () => {
+      const me = window.kotikiCloud.getActiveProfile();
+      box.querySelector('#p-my-code').textContent = `Ваш код для близкого: ${me.partnerCode || '—'}`;
+      const saved = localStorage.getItem(LINK_KEY) || '';
+      box.querySelector('#p-code-input').value = saved;
+      box.classList.remove('hidden');
+      if (saved) loadSignals(saved);
+    };
+    box.querySelector('#p-close').onclick = () => box.classList.add('hidden');
+    box.querySelector('#p-load').onclick = () => loadSignals(box.querySelector('#p-code-input').value);
+  })();
+</script>
 
 </body>
 </html>
