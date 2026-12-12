@@ -3995,6 +3995,17 @@
     document.getElementById('btn-close-modal').addEventListener('click', closeStopModal);
     document.getElementById('btn-cancel-stop').addEventListener('click', closeStopModal);
     document.getElementById('btn-save-stop').addEventListener('click', saveCompletedSession);
+    document.getElementById('btn-save-stop')?.addEventListener('click', () => {
+  const mod = state.selectedModifier || state.selectedDetail || state.selectedExtra || 'без доп';
+  window.kotikiCloud?.sendPartnerSignal({
+    stateId: state.selectedState,
+    modifier: mod,
+    buttons: [state.selectedState, mod, state.selectedOutcome].filter(Boolean),
+    outcome: state.selectedOutcome || null,
+    rating: state.selectedRating || null,
+  });
+});
+
 
     document.getElementById('stop-modal').addEventListener('click', (e) => {
       if (e.target.id === 'stop-modal') closeStopModal();
