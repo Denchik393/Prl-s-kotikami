@@ -4804,6 +4804,84 @@
     }, true);
   })();
 </script>
+<script>
+  (function restoreCloudIntoCalendar() {
+    const ruToLat = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X' };
+
+    function getCode() {
+      const raw = localStorage.getItem('kotiki_fixed_partner_code') || 'KOT-3959';
+      return raw.trim().toUpperCase().replace(/[АВЕКМНОРСТХ]/g, (ch) => ruToLat[ch] || ch);
+    }
+
+    function toDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    async function syncNow() {
+      const code = getCode();
+      const url = `${SUPABASE_URL}/rest/v1/partner_signals?partner_code=eq.${encodeURIComponent(code)}&order=created_at.desc&limit=100`;
+      const res = await fetch(url, { headers: { apikey: SUPABASE_KEY, Accept: 'application/json' } });
+      if (!res.ok) return;
+
+      const rows = await res.json();
+      if (!rows.length) return;
+
+      const userId = (typeof state !== 'undefined' && state.currentUserId) || localStorage.getItem('sr_active_user_id') || 'guest';
+      const storageKey = typeof getUserStorageKey === 'function'
+        ? getUserStorageKey('logs_v2', userId)
+        : `sr_user_${userId || 'guest'}_logs_v2`;
+
+      let existing = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        if (Array.isArray(parsed)) existing = parsed;
+      } catch {}
+
+      const seen = new Set(existing.map((x) => x.cloudId || `${x.timestamp || x.createdAt || ''}|${x.stateId || ''}`));
+
+      let added = 0;
+      rows.forEach((r) => {
+        const cloudId = 'sb_' + r.id;
+        const d = new Date(r.created_at);
+        const ts = d.getTime();
+        const closeLocal = existing.some(
+          (x) => Math.abs((Number(x.timestamp) || new Date(x.createdAt || 0).getTime()) - ts) < 90000
+        );
+        if (seen.has(cloudId) || closeLocal) return;
+
+        existing.push({
+          id: cloudId,
+          cloudId,
+          stateId: String(r.state_id || '').toLowerCase(),
+          context: r.modifier || 'без доп',
+          outcome: r.outcome || 'better',
+          rating: Number(r.rating) || 0,
+          timestamp: ts,
+          createdAt: d.toISOString(),
+          dateKey: toDateKey(d),
+        });
+        seen.add(cloudId);
+        added += 1;
+      });
+
+      if (!added) return;
+      existing.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+      localStorage.setItem(storageKey, JSON.stringify(existing));
+      if (typeof state !== 'undefined') state.logs = existing;
+      if (typeof render === 'function') render();
+    }
+
+    setTimeout(syncNow, 600);
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#nav-stats') || e.target.id === 'save-fixed-code') {
+        setTimeout(syncNow, 250);
+      }
+    }, true);
+  })();
+</script>
 
 </body>
 </html>
