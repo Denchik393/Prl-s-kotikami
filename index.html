@@ -4971,22 +4971,16 @@
     document.getElementById('dev-cloud-metrics')?.remove();
     resolveCodeForActive();
   })();
-</script>
+
+    </script>
 <script>
-  (function initProfileDeleteAndPartnerSpace() {
-    const LINK_PREFIX = 'kotiki_partner_link_user_';
-    const CODE_PREFIX = 'kotiki_fixed_code_user_';
+  (function initPartnerSpaceV2() {
+    const LINK_P = 'kotiki_partner_link_user_';
+    const CODE_P = 'kotiki_fixed_code_user_';
     let lastUid = '';
+    const uid = () => String((typeof state !== 'undefined' && state.currentUserId) || localStorage.getItem('sr_active_user_id') || 'guest');
 
-    function uid() {
-      return String(
-        (typeof state !== 'undefined' && state.currentUserId) ||
-          localStorage.getItem('sr_active_user_id') ||
-          'guest'
-      );
-    }
-
-    function findUsersKey() {
+    function usersKey() {
       for (const k of Object.keys(localStorage)) {
         if (!k.startsWith('sr_') || k.includes('logs')) continue;
         try {
@@ -4997,196 +4991,91 @@
       return 'sr_users_v2';
     }
 
-    function wipePartnerView(currentUid) {
-      const saved = localStorage.getItem(LINK_PREFIX + currentUid) || '';
-      if (saved) localStorage.setItem('kotiki_partner_link', saved);
-      else localStorage.removeItem('kotiki_partner_link');
-
-      const input = document.getElementById('p-code-input');
-      const list = document.getElementById('p-list');
-      if (input) input.value = saved;
-      if (list) list.innerHTML = saved ? '' : '<div class="text-inkSecondary">Введите код близкого для этого профиля.</div>';
+    function syncModal() {
+      const m = document.getElementById('p-code-input')?.closest('.fixed');
+      if (!m) return;
+      const off = m.classList.contains('hidden');
+      m.style.display = off ? 'none' : 'block';
+      m.style.pointerEvents = off ? 'none' : 'auto';
     }
 
     function checkSwitch() {
       const cur = uid();
       if (cur === lastUid) return;
       lastUid = cur;
-      wipePartnerView(cur);
-    }
-
-    function upgradePartnerLayout() {
-      const modal = document.getElementById('p-code-input')?.closest('.fixed');
-      const sheet = modal?.firstElementChild;
-      if (!modal || !sheet || sheet.dataset.fullSpace) return;
-      sheet.dataset.fullSpace = '1';
-      modal.className = 'hidden fixed inset-0 z-50 bg-canvasSoft overflow-y-auto';
-      sheet.className = 'w-full max-w-lg mx-auto min-h-screen px-4 pb-8 pt-[max(20px,env(safe-area-inset-top))] space-y-4';
-
-      const tabs = document.createElement('div');
-      tabs.className = 'grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-surfaceRaised border border-borderSubtle text-xs font-bold';
-      tabs.innerHTML = `
-        <button id="ps-tab-feed" type="button" class="py-2 rounded-xl bg-surface text-inkPrimary">Лента</button>
-        <button id="ps-tab-guide" type="button" class="py-2 rounded-xl text-inkSecondary">Памятка</button>`;
-
-      const guide = document.createElement('div');
-      guide.id = 'ps-guide-view';
-      guide.className = 'hidden space-y-2 text-xs leading-relaxed';
-      guide.innerHTML = `
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>1. Сначала тон, потом смысл.</b> В пике человек слышит интонацию и угрозу, а не аргументы.</div>
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>2. Пауза с временем возврата.</b> Вместо ухода молча: «перерыв 20 минут, вернусь в [время]».</div>
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>3. Берегите свой ресурс.</b> Если накрывает обоих, разговор ставится на стоп.</div>`;
-
-      const list = document.getElementById('p-list');
-      list?.before(tabs);
-<script>
-  (function initProfileDeleteAndPartnerSpace() {
-    const LINK_PREFIX = 'kotiki_partner_link_user_';
-    const CODE_PREFIX = 'kotiki_fixed_code_user_';
-    let lastUid = '';
-
-    function uid() {
-      return String(
-        (typeof state !== 'undefined' && state.currentUserId) ||
-          localStorage.getItem('sr_active_user_id') ||
-          'guest'
-      );
-    }
-
-    function findUsersKey() {
-      for (const k of Object.keys(localStorage)) {
-        if (!k.startsWith('sr_') || k.includes('logs')) continue;
-        try {
-          const v = JSON.parse(localStorage.getItem(k) || 'null');
-          if (Array.isArray(v) && v.some((x) => x && 'id' in x && 'name' in x)) return k;
-        } catch {}
-      }
-      return 'sr_users_v2';
-    }
-
-    function syncModalPointerState() {
-      const modal = document.getElementById('p-code-input')?.closest('.fixed');
-      if (!modal) return;
-      const isHidden = modal.classList.contains('hidden');
-      modal.style.pointerEvents = isHidden ? 'none' : 'auto';
-      modal.style.display = isHidden ? 'none' : 'block';
-    }
-
-    function wipePartnerView(currentUid) {
-      const saved = localStorage.getItem(LINK_PREFIX + currentUid) || '';
+      const saved = localStorage.getItem(LINK_P + cur) || '';
       if (saved) localStorage.setItem('kotiki_partner_link', saved);
       else localStorage.removeItem('kotiki_partner_link');
-
-      const input = document.getElementById('p-code-input');
+      const inp = document.getElementById('p-code-input');
       const list = document.getElementById('p-list');
-      if (input) input.value = saved;
+      if (inp) inp.value = saved;
       if (list) list.innerHTML = saved ? '' : '<div class="text-inkSecondary">Введите код близкого для этого профиля.</div>';
     }
 
-    function checkSwitch() {
-      const cur = uid();
-      if (cur === lastUid) return;
-      lastUid = cur;
-      wipePartnerView(cur);
-    }
-
-    function upgradePartnerLayout() {
-      const modal = document.getElementById('p-code-input')?.closest('.fixed');
-      const sheet = modal?.firstElementChild;
-      if (!modal || !sheet) return;
-      syncModalPointerState();
-      if (sheet.dataset.fullSpace) return;
-      sheet.dataset.fullSpace = '1';
-
-      modal.className = 'hidden fixed inset-0 z-50 bg-canvasSoft overflow-y-auto';
-      sheet.className = 'w-full max-w-lg mx-auto min-h-screen px-4 pb-8 pt-[max(20px,env(safe-area-inset-top))] space-y-4';
+    function upgradeModal() {
+      const m = document.getElementById('p-code-input')?.closest('.fixed');
+      const s = m?.firstElementChild;
+      if (!m || !s) return;
+      syncModal();
+      if (s.dataset.v2) return;
+      s.dataset.v2 = '1';
+      m.className = 'hidden fixed inset-0 z-50 bg-canvasSoft overflow-y-auto';
+      s.className = 'w-full max-w-lg mx-auto min-h-screen px-4 pb-8 pt-[max(20px,env(safe-area-inset-top))] space-y-4';
 
       const tabs = document.createElement('div');
       tabs.className = 'grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-surfaceRaised border border-borderSubtle text-xs font-bold';
-      tabs.innerHTML = `
-        <button id="ps-tab-feed" type="button" class="py-2 rounded-xl bg-surface text-inkPrimary">Лента</button>
-        <button id="ps-tab-guide" type="button" class="py-2 rounded-xl text-inkSecondary">Памятка</button>
-        <button id="ps-tab-rest" type="button" class="py-2 rounded-xl text-inkSecondary">Ресурс</button>`;
+      tabs.innerHTML = '<button data-t="feed" type="button" class="py-2 rounded-xl bg-surface text-inkPrimary">Лента</button><button data-t="guide" type="button" class="py-2 rounded-xl text-inkSecondary">Памятка</button><button data-t="rest" type="button" class="py-2 rounded-xl text-inkSecondary">Ресурс</button>';
 
       const guide = document.createElement('div');
-      guide.id = 'ps-guide-view';
       guide.className = 'hidden space-y-2 text-xs leading-relaxed';
-      guide.innerHTML = `
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>1. Сначала тон, потом смысл.</b> В пике человек слышит интонацию и угрозу, а не аргументы.</div>
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>2. Пауза с временем возврата.</b> Вместо ухода молча: «перерыв 20 минут, вернусь в [время]».</div>
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>3. Вы не психотерапевт.</b> Поддержка не заменяет терапию и не отменяет ваши границы.</div>`;
+      guide.innerHTML = '<div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>Сначала тон.</b> В пике слышится угроза, а не аргументы.</div><div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>Пауза со временем.</b> «Перерыв 20 минут, вернусь в [время]».</div>';
 
       const rest = document.createElement('div');
-      rest.id = 'ps-rest-view';
-      rest.className = 'hidden space-y-2.5 text-xs leading-relaxed';
-      rest.innerHTML = `
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>Сброс за 3 минуты.</b> Умойтесь прохладной водой, разожмите челюсть и плечи, сделайте 6 длинных выдохов (вдох 4, выдох 6–8).</div>
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>Разрешение отдыхать без вины.</b> Отдых — не предательство. Когда вы пустой, вы быстрее срываетесь в раздражение или холод.</div>
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>Своя жизнь отдельно от кризисов.</b> Держите хотя бы 2 опоры вне пары: сон и еда, друг/подруга, спорт, прогулка без телефона.</div>
-        <div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>Проверка перегруза.</b> Заметили «опять всё на мне», злость на слёзы или онемение — это сигнал взять паузу первым, а не терпеть до взрыва.</div>
-        <div class="p-3.5 rounded-2xl bg-surfaceRaised border border-borderSubtle"><b>Фраза для выхода без ссоры:</b> «Я тебя люблю, но сейчас сам(а) на нуле. Выдохну 30 минут и вернусь в [время]».</div>`;
+      rest.className = 'hidden space-y-2 text-xs leading-relaxed';
+      rest.innerHTML = '<div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>3 минуты сброса.</b> Прохладная вода, опустить плечи, 6 выдохов длиннее вдоха.</div><div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>Отдых без вины.</b> Пустой партнёр срывается быстрее.</div><div class="p-3.5 rounded-2xl bg-surface border border-borderSubtle"><b>2 опоры вне пары.</b> Сон и еда, друг, прогулка или спорт.</div><div class="p-3.5 rounded-2xl bg-surfaceRaised border border-borderSubtle"><b>Фраза выхода:</b> «Люблю тебя, но я на нуле. Выдохну 30 минут, вернусь в [время]».</div>';
 
       const list = document.getElementById('p-list');
       list?.before(tabs);
       list?.after(guide, rest);
 
       const views = { feed: list, guide, rest };
-      const buttons = {
-        feed: tabs.querySelector('#ps-tab-feed'),
-        guide: tabs.querySelector('#ps-tab-guide'),
-        rest: tabs.querySelector('#ps-tab-rest'),
-      };
-
-      function showTab(name) {
-        Object.entries(views).forEach(([k, el]) => el?.classList.toggle('hidden', k !== name));
-        Object.entries(buttons).forEach(([k, b]) => {
-          b.className = k === name ? 'py-2 rounded-xl bg-surface text-inkPrimary' : 'py-2 rounded-xl text-inkSecondary';
+      tabs.onclick = (e) => {
+        const t = e.target.dataset?.t;
+        if (!t) return;
+        Object.entries(views).forEach(([k, el]) => el?.classList.toggle('hidden', k !== t));
+        tabs.querySelectorAll('button').forEach((b) => {
+          b.className = b.dataset.t === t ? 'py-2 rounded-xl bg-surface text-inkPrimary' : 'py-2 rounded-xl text-inkSecondary';
         });
-      }
-
-      buttons.feed.onclick = () => showTab('feed');
-      buttons.guide.onclick = () => showTab('guide');
-      buttons.rest.onclick = () => showTab('rest');
+      };
     }
 
-    function renderDeleteProfiles() {
+    function renderDelete() {
       const body = document.getElementById('profile-modal-body');
       if (!body) return;
-      const key = findUsersKey();
+      const key = usersKey();
       let users = [];
-      try {
-        const parsed = JSON.parse(localStorage.getItem(key) || '[]');
-        if (Array.isArray(parsed)) users = parsed;
-      } catch {}
-
-      body.querySelector('#delete-profiles-box')?.remove();
-      if (!users.length) return;
+      try { users = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+      body.querySelector('#del-prof-v2')?.remove();
+      if (!Array.isArray(users) || !users.length) return;
 
       const box = document.createElement('div');
-      box.id = 'delete-profiles-box';
+      box.id = 'del-prof-v2';
       box.className = 'mt-3 p-3 rounded-2xl bg-surfaceRaised border border-borderSubtle space-y-2 text-xs';
-      box.innerHTML = '<div class="font-bold text-inkPrimary">Удалить лишние профили</div>';
-
+      box.innerHTML = '<div class="font-bold text-inkPrimary">Удалить профили</div>';
       users.forEach((u) => {
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-2';
-        const label = document.createElement('span');
-        label.textContent = u.name || u.id;
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.textContent = 'Удалить';
-        del.className = 'px-2.5 py-1 rounded-lg bg-surface border border-borderSubtle font-bold';
-        del.onclick = () => {
-          if (!confirm(`Удалить профиль «${label.textContent}» с этого телефона?`)) return;
+        row.innerHTML = `<span>${u.name || u.id}</span><button type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-borderSubtle font-bold">Удалить</button>`;
+        row.querySelector('button').onclick = () => {
+          if (!confirm(`Удалить «${u.name || u.id}»?`)) return;
           const next = users.filter((x) => String(x.id) !== String(u.id));
           localStorage.setItem(key, JSON.stringify(next));
-          localStorage.removeItem(LINK_PREFIX + u.id);
-          localStorage.removeItem(CODE_PREFIX + u.id);
+          localStorage.removeItem(LINK_P + u.id);
+          localStorage.removeItem(CODE_P + u.id);
           localStorage.removeItem(`sr_user_${u.id}_logs_v2`);
           if (uid() === String(u.id)) localStorage.setItem('sr_active_user_id', next[0]?.id || 'guest');
           location.reload();
         };
-        row.append(label, del);
         box.append(row);
       });
       body.append(box);
@@ -5194,34 +5083,25 @@
 
     document.addEventListener('click', (e) => {
       if (e.target.id === 'p-close') {
-        const modal = document.getElementById('p-code-input')?.closest('.fixed');
-        modal?.classList.add('hidden');
-        syncModalPointerState();
-        return;
+        document.getElementById('p-code-input')?.closest('.fixed')?.classList.add('hidden');
+        syncModal();
       }
       if (e.target.id === 'p-load') {
-        const val = document.getElementById('p-code-input')?.value.trim() || '';
-        if (val) localStorage.setItem(LINK_PREFIX + uid(), val);
+        const v = document.getElementById('p-code-input')?.value.trim() || '';
+        if (v) localStorage.setItem(LINK_P + uid(), v);
       }
-      const btn = e.target.closest('button');
-      if (btn && btn.textContent.trim() === 'Партнёр') {
-        upgradePartnerLayout();
+      const b = e.target.closest('button');
+      if (b && b.textContent.trim() === 'Партнёр') {
+        upgradeModal();
         checkSwitch();
-        setTimeout(() => {
-          syncModalPointerState();
-          const saved = localStorage.getItem(LINK_PREFIX + uid()) || '';
-          if (saved) document.getElementById('p-load')?.click();
-        }, 50);
+        setTimeout(syncModal, 40);
       }
     }, true);
 
     const body = document.getElementById('profile-modal-body');
-    if (body) new MutationObserver(renderDeleteProfiles).observe(body, { childList: true });
-    setInterval(() => {
-      checkSwitch();
-      syncModalPointerState();
-    }, 300);
-    upgradePartnerLayout();
+    if (body) new MutationObserver(renderDelete).observe(body, { childList: true });
+    setInterval(() => { checkSwitch(); syncModal(); }, 300);
+    upgradeModal();
     checkSwitch();
   })();
 </script>
