@@ -33,14 +33,29 @@ jobs:
           npx cap add android
           npx cap sync
 
-      - name: Build debug APK
+      - name: Configure signing and version
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/release.jks
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+
+      - name: Build signed APK
+        env:
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file=app/release.jks \
+            -Pandroid.injected.signing.store.password="$STORE_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: kotiki-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: kotiki-signed-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
