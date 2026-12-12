@@ -4901,6 +4901,110 @@
     }, true);
   })();
 </script>
+<script>
+  (function initOwnerCodeAndDevStats() {
+    const PREFIX = 'kotiki_fixed_code_user_';
+    const ruToLat = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X' };
+
+    function norm(v) {
+      return String(v || '').trim().toUpperCase().replace(/[АВЕКМНОРСТХ]/g, (ch) => ruToLat[ch] || ch);
+    }
+
+    function readUsers() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('sr_users_v2') || '[]');
+        if (Array.isArray(raw)) return raw;
+      } catch {}
+      return [];
+    }
+
+    function getActiveUser() {
+      const id = (typeof state !== 'undefined' && state.currentUserId) || localStorage.getItem('sr_active_user_id') || 'guest';
+      const list = readUsers();
+      return list.find((u) => String(u.id) === String(id)) || { id, name: '', pin: '' };
+    }
+
+    function isDanochka(u) {
+      const name = String(u?.name || '').trim().toLowerCase();
+      const pin = String(u?.pin ?? u?.pinCode ?? u?.passcode ?? '').trim();
+      return name === 'даночка' && pin === '2285';
+    }
+
+    function makeRandomCode(uid) {
+      let hash = 0;
+      const s = String(uid || Math.random());
+      for (let i = 0; i < s.length; i += 1) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+      return 'KOT-' + String(1000 + (hash % 9000));
+    }
+
+    function resolveCodeForActive() {
+      const u = getActiveUser();
+      if (isDanochka(u)) {
+        localStorage.setItem(PREFIX + u.id, 'KOT-3959');
+        localStorage.setItem('kotiki_fixed_partner_code', 'KOT-3959');
+        return 'KOT-3959';
+      }
+      let saved = norm(localStorage.getItem(PREFIX + u.id));
+      if (!saved || saved === 'KOT-3959') {
+        saved = makeRandomCode(u.id + '_' + (u.name || ''));
+        if (saved === 'KOT-3959') saved = 'KOT-3960';
+        localStorage.setItem(PREFIX + u.id, saved);
+      }
+      localStorage.setItem('kotiki_fixed_partner_code', saved);
+      return saved;
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.textContent.trim() !== 'Партнёр') return;
+      setTimeout(() => {
+        const code = resolveCodeForActive();
+        const myCodeEl = document.getElementById('p-my-code');
+        const input = document.getElementById('my-fixed-code');
+        if (myCodeEl) myCodeEl.textContent = `Ваш код для близкого: ${code}`;
+        if (input) input.value = code;
+      }, 35);
+    }, true);
+
+    async function mountDevSummary() {
+      const host = document.getElementById('feedback-modal-body') || document.querySelector('[id*="feedback"][id*="body"]');
+      if (!host) return;
+      let box = host.querySelector('#dev-cloud-metrics');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'dev-cloud-metrics';
+        box.className = 'mb-3 p-3 rounded-2xl bg-surfaceRaised border border-borderSubtle text-xs space-y-1';
+        host.prepend(box);
+      }
+      box.textContent = 'Считаю сводку по облаку…';
+
+      const url = `${SUPABASE_URL}/rest/v1/partner_signals?select=partner_code,rating&limit=1000`;
+      const res = await fetch(url, { headers: { apikey: SUPABASE_KEY, Accept: 'application/json' } });
+      if (!res.ok) {
+        box.textContent = `Сводка недоступна (${res.status})`;
+        return;
+      }
+      const rows = await res.json();
+      const users = new Set(rows.map((r) => String(r.partner_code || '').trim().toUpperCase()).filter(Boolean));
+      const rated = rows.map((r) => Number(r.rating)).filter((n) => n > 0);
+      const avg = rated.length ? (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(2) : '—';
+
+      box.innerHTML = `
+        <div class="font-bold text-inkPrimary">Сводка разработчика</div>
+        <div>Пользователей (уникальных кодов): <b>${users.size}</b></div>
+        <div>Средняя оценка упражнений: <b>${avg}/5</b> (оценок: ${rated.length})</div>`;
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (btn && btn.textContent.trim() === 'Отзыв') {
+        setTimeout(mountDevSummary, 120);
+      }
+    }, true);
+
+    resolveCodeForActive();
+  })();
+</script>
 
 </body>
 </html>
