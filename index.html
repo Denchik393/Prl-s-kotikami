@@ -4924,11 +4924,10 @@
       return list.find((u) => String(u.id) === String(id)) || { id, name: '' };
     }
 
-    function isDanochka(u) {
-      const name = String(u?.name || '').trim().toLowerCase();
-      if (name !== 'даночка') return false;
-      const dump = JSON.stringify(u || {});
-      return dump.includes('2285') || !('pin' in (u || {}));
+        function isDanochka(u) {
+      const fromStore = String(u?.name || u?.displayName || '').trim().toLowerCase();
+      const headerText = (document.querySelector('header')?.textContent || '').toLowerCase();
+      return fromStore === 'даночка' || headerText.includes('даночка');
     }
 
     function makeRandomCode(seed) {
