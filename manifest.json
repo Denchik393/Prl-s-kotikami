@@ -1,0 +1,15 @@
+{
+  "name": "Поддержка в моменте",
+  "short_name": "Котики",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f4fb",
+  "theme_color": "#6d28d9",
+  "icons": [
+    {
+      "src": "./icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
