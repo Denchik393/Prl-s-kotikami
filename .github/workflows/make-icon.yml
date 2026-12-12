@@ -14,6 +14,7 @@ jobs:
 
       - name: Generate icon-180.png
         run: |
+          python3 -m pip install --quiet pillow
           python3 - << 'EOF'
           from PIL import Image, ImageDraw
 
