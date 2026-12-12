@@ -4285,7 +4285,12 @@
 
     async function loadSignals(code) {
       const list = box.querySelector('#p-list');
-      const clean = String(code || '').trim().toUpperCase();
+            const ruToLat = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X' };
+      const clean = String(code || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[АВЕКМНОРСТХ]/g, (ch) => ruToLat[ch] || ch);
+
       if (!clean) return;
       localStorage.setItem(LINK_KEY, clean);
       list.textContent = 'Загружаю...';
@@ -4352,6 +4357,116 @@
     };
     box.querySelector('#p-close').onclick = () => box.classList.add('hidden');
     box.querySelector('#p-load').onclick = () => loadSignals(box.querySelector('#p-code-input').value);
+  })();
+</script>
+<script>
+  (function initRegistrationGender() {
+    const KEY = 'kotiki_genders_v1'; // { user: 'f'|'m'|'n', partner: 'f'|'m'|'n' }
+
+    function getGenders() {
+      try {
+        return { user: 'f', partner: 'f', ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+      } catch {
+        return { user: 'f', partner: 'f' };
+      }
+    }
+
+    function saveGenders(next) {
+      localStorage.setItem(KEY, JSON.stringify({ ...getGenders(), ...next }));
+    }
+
+    const REPLACEMENTS = {
+      m: [
+        ['заглянула', 'заглянул'],
+        ['готова', 'готов'],
+        ['прошла', 'прошёл'],
+        ['устала', 'устал'],
+        ['смогла', 'смог'],
+        ['выбрала', 'выбрал'],
+      ],
+      n: [
+        ['заглянула', 'зашли'],
+        ['готова', 'готовы'],
+        ['прошла', 'прошли'],
+        ['устала', 'устали'],
+        ['смогла', 'смогли'],
+        ['выбрала', 'выбрали'],
+      ],
+    };
+
+    function adaptText(root, gender) {
+      const pairs = REPLACEMENTS[gender];
+      if (!pairs || !root) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        let text = node.nodeValue;
+        for (const [from, to] of pairs) text = text.replaceAll(from, to);
+        if (text !== node.nodeValue) node.nodeValue = text;
+      }
+    }
+
+    function injectGenderFields() {
+      const modalBody = document.getElementById('profile-modal-body');
+      if (!modalBody || modalBody.querySelector('#reg-gender-box')) return;
+
+      const g = getGenders();
+      const box = document.createElement('div');
+      box.id = 'reg-gender-box';
+      box.className = 'p-3 rounded-2xl bg-surfaceRaised border border-borderSubtle space-y-2 text-xs';
+      box.innerHTML = `
+        <div class="font-bold text-inkPrimary">Как обращаться в текстах</div>
+        <label class="flex items-center justify-between gap-2">
+          <span>Пол пользователя</span>
+          <select id="reg-user-gender" class="px-2.5 py-1.5 rounded-xl border border-borderSubtle bg-surface">
+            <option value="f">Она</option>
+            <option value="m">Он</option>
+            <option value="n">Нейтрально</option>
+          </select>
+        </label>
+        <label class="flex items-center justify-between gap-2">
+          <span>Пол партнёра</span>
+          <select id="reg-partner-gender" class="px-2.5 py-1.5 rounded-xl border border-borderSubtle bg-surface">
+            <option value="f">Она</option>
+            <option value="m">Он</option>
+            <option value="n">Нейтрально</option>
+          </select>
+        </label>`;
+
+      box.querySelector('#reg-user-gender').value = g.user;
+      box.querySelector('#reg-partner-gender').value = g.partner;
+      box.querySelector('#reg-user-gender').onchange = (e) => {
+        saveGenders({ user: e.target.value });
+        adaptText(document.getElementById('main-content'), e.target.value);
+      };
+      box.querySelector('#reg-partner-gender').onchange = (e) => {
+        saveGenders({ partner: e.target.value });
+      };
+
+      const form = modalBody.querySelector('form');
+      if (form) form.appendChild(box);
+      else modalBody.appendChild(box);
+    }
+
+    const modalBody = document.getElementById('profile-modal-body');
+    if (modalBody) {
+      new MutationObserver(injectGenderFields).observe(modalBody, { childList: true, subtree: true });
+    }
+
+    const main = document.getElementById('main-content');
+    if (main) {
+      new MutationObserver(() => adaptText(main, getGenders().user)).observe(main, { childList: true, subtree: true });
+    }
+
+    const origExplain = window.kotikiCloud.explainForPartner.bind(window.kotikiCloud);
+    window.kotikiCloud.explainForPartner = (stateId, modifier) => {
+      const res = origExplain(stateId, modifier);
+      const pg = getGenders().partner;
+      if (pg === 'm') res.help = res.help.replaceAll('позовёт', 'позовёт');
+      return res;
+    };
+
+    window.kotikiGenders = { get: getGenders, save: saveGenders };
   })();
 </script>
 
