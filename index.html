@@ -4008,5 +4008,153 @@
     // Первый рендер
     render();
   </script>
+  <script>
+  const SUPABASE_URL = 'https://qeqcnbkqxwirvdzxwqtn.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_qWFLrKshFGxtPrGO8VlpZQ_Xufv9oVN';
+  const KOTIKI_STORE_KEY = 'kotiki_app_v2';
+
+  function loadKotikiStore() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KOTIKI_STORE_KEY) || 'null');
+      if (saved && Array.isArray(saved.profiles)) return saved;
+    } catch {}
+    return {
+      activeProfileId: 'guest',
+      quickEnter: true,
+      profiles: [{ id: 'guest', name: 'Гость', role: 'user', partnerCode: 'KOT-' + Math.floor(1000 + Math.random() * 9000) }],
+      history: [],
+    };
+  }
+
+  function saveKotikiStore(store) {
+    localStorage.setItem(KOTIKI_STORE_KEY, JSON.stringify(store));
+  }
+
+  function getActiveProfile() {
+    const store = loadKotikiStore();
+    return store.profiles.find((p) => p.id === store.activeProfileId) || store.profiles[0];
+  }
+
+  function getDeviceTime() {
+    const d = new Date();
+    return {
+      iso: d.toISOString(),
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
+      label: new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' }).format(d),
+    };
+  }
+
+  async function supabaseInsert(table, row) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify(row),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  const PARTNER_STATE_GUIDE = {
+    'ярость': {
+      feels: 'Внутри кипит перегруз и защита: сейчас трудно слышать логику и длинные объяснения.',
+      help: 'Сбавьте громкость и темп, не спорьте, предложите паузу без угроз уйти навсегда.',
+    },
+    'чб': {
+      feels: 'Всё видится крайностями — «или идеально, или провал», оттенки временно пропали.',
+      help: 'Не доказывайте, что «не всё так плохо». Скажите: «вижу, как больно; разберёмся позже».',
+    },
+    'истерика': {
+      feels: 'Эмоции прорвались через край, тело истощено слезами, напряжением или дрожью.',
+      help: 'Будьте рядом спокойно: вода, плед, меньше вопросов. Не стыдите за слёзы.',
+    },
+    'тревога': {
+      feels: 'Тело в режиме угрозы: мысли скачут, а пауза или сухой тон легко читаются как опасность.',
+      help: 'Пишите коротко и предсказуемо. Спросите: побыть рядом или дать 10 минут тишины.',
+    },
+    'пустота': {
+      feels: 'Онемение и отстранённость, как будто выключили звук и чувства.',
+      help: 'Не тяните на «взбодрись». Подойдёт тихое присутствие, чай или плед без давления.',
+    },
+    'отвержение': {
+      feels: 'Острая боль от ощущения «я лишний» или «меня бросят», даже из-за мелочи.',
+      help: 'Прямо подтвердите связь: «я с тобой, я не ухожу». Если нужен перерыв, назовите точное время.',
+    },
+    'туман': {
+      feels: 'В голове вата, трудно собирать слова и принимать даже мелкие решения.',
+      help: 'Уберите выбор из 5 вариантов. Предложите одно простое действие: «посидим 5 минут?».',
+    },
+    'накрутка': {
+      feels: 'Мысли крутятся по кругу и сами себя разгоняют, остановиться усилием воли тяжело.',
+      help: 'Не кормите спор новыми доводами. Мягко верните в тело: вода, окно, смена позы.',
+    },
+  };
+
+  const PARTNER_MOD_GUIDE = {
+    'лежа': 'Сил вставать нет — не зовите ходить, умываться или «собраться».',
+    'люди': 'Рядом посторонние — нужна незаметность, без расспросов и объятий на виду.',
+    'тихо': 'Нужна тишина — без голосовых, громкой речи и лишнего шума.',
+    'быстро': 'Окно внимания 30–60 секунд — пишите в 1–2 короткие фразы.',
+    'руки': 'Легче через кисти — подойдёт плед, кружка или предмет покрутить.',
+    'глаза': 'Экран и чтение утомляют — не шлите длинные сообщения.',
+    'силы ноль': 'Батарейка на нуле — не просите объяснять причины и строить планы.',
+    'фокус': 'Опора на ритм и счёт — не сбивайте новыми темами.',
+    'один шаг': 'Хватит одного крошечного действия, не списка дел.',
+    'глубоко': 'Ресурс есть — можно бережно поговорить позже, если позовёт.',
+    'дневник': 'Человек выгружает мысли письменно — не лезьте читать и не перебивайте.',
+    'анализ': 'Идёт разбор фактов и триггера — не читайте нотаций.',
+    'смысл': 'Идёт поиск опоры на ценности — поддержите без оценки.',
+    'без доп': 'Особых ограничений не выбрано — уточните одним вопросом, что сейчас подойдёт.',
+  };
+
+  window.kotikiCloud = {
+    loadStore: loadKotikiStore,
+    saveStore: saveKotikiStore,
+    getActiveProfile,
+    getDeviceTime,
+    sendFeedback(message) {
+      const profile = getActiveProfile();
+      return supabaseInsert('feedbacks', {
+        user_name: profile.name,
+        message: String(message || '').trim(),
+      });
+    },
+    sendPartnerSignal({ stateId, modifier = 'без доп', buttons = [], outcome = null, rating = null }) {
+      const profile = getActiveProfile();
+      const time = getDeviceTime();
+      const stateKey = String(stateId || '').toLowerCase();
+      const modKey = String(modifier || 'без доп').toLowerCase();
+      const store = loadKotikiStore();
+      store.history.unshift({ stateId: stateKey, modifier: modKey, buttons, outcome, rating, time });
+      saveKotikiStore(store);
+
+      return supabaseInsert('partner_signals', {
+        partner_code: profile.partnerCode || 'GUEST',
+        state_id: stateKey,
+        modifier: modKey,
+        buttons,
+        outcome,
+        rating,
+        device_tz: time.tz,
+      });
+    },
+    explainForPartner(stateId, modifier = 'без доп') {
+      const s = PARTNER_STATE_GUIDE[String(stateId || '').toLowerCase()] || {
+        feels: 'Сейчас идёт эмоциональная волна, нужна бережная опора.',
+        help: 'Говорите коротко, без давления и споров.',
+      };
+      const resource = PARTNER_MOD_GUIDE[String(modifier || 'без доп').toLowerCase()] || PARTNER_MOD_GUIDE['без доп'];
+      return { feels: s.feels, resource, help: s.help };
+    },
+  };
+</script>
+
 </body>
 </html>
