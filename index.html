@@ -4807,6 +4807,13 @@
 <script>
   (function restoreCloudIntoCalendar() {
     const ruToLat = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X' };
+    const OUTCOME_LABELS = {
+      better: 'Да, отпустило',
+      relieved: 'Да, отпустило',
+      partial: 'Частично',
+      partly: 'Частично',
+      not_yet: 'Не помогло',
+    };
 
     function getCode() {
       const raw = localStorage.getItem('kotiki_fixed_partner_code') || 'KOT-3959';
@@ -4818,6 +4825,12 @@
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
+    }
+
+    function toTimeLabel(d) {
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
     }
 
     async function syncNow() {
@@ -4837,10 +4850,8 @@
       let existing = [];
       try {
         const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
-        if (Array.isArray(parsed)) existing = parsed;
+        if (Array.isArray(parsed)) existing = parsed.filter((x) => !x.cloudId);
       } catch {}
-
-      const seen = new Set(existing.map((x) => x.cloudId || `${x.timestamp || x.createdAt || ''}|${x.stateId || ''}`));
 
       let added = 0;
       rows.forEach((r) => {
@@ -4848,22 +4859,30 @@
         const d = new Date(r.created_at);
         const ts = d.getTime();
         const closeLocal = existing.some(
-          (x) => Math.abs((Number(x.timestamp) || new Date(x.createdAt || 0).getTime()) - ts) < 90000
+          (x) => Math.abs((Number(x.timestamp) || new Date(x.createdAt || 0).getTime()) - ts) < 15000
         );
-        if (seen.has(cloudId) || closeLocal) return;
+        if (closeLocal) return;
+
+        const outKey = String(r.outcome || 'better');
+        const mods = Array.isArray(r.buttons) && r.buttons.length > 2
+          ? r.buttons.slice(1, -1).map((x) => String(x))
+          : (r.modifier && r.modifier !== 'без доп' ? [String(r.modifier)] : []);
 
         existing.push({
           id: cloudId,
           cloudId,
           stateId: String(r.state_id || '').toLowerCase(),
-          context: r.modifier || 'без доп',
-          outcome: r.outcome || 'better',
+          outcome: outKey,
+          outcomeLabel: OUTCOME_LABELS[outKey] || outKey,
           rating: Number(r.rating) || 0,
+          modifiers: mods,
+          commands: mods,
+          timeLabel: toTimeLabel(d),
+          time: toTimeLabel(d),
           timestamp: ts,
           createdAt: d.toISOString(),
           dateKey: toDateKey(d),
         });
-        seen.add(cloudId);
         added += 1;
       });
 
