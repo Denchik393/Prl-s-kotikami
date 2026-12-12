@@ -43,7 +43,7 @@ jobs:
       - name: Build signed APK
         env:
           STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           printf '\nandroid {\n  signingConfigs {\n    release {\n      storeFile file("release.jks")\n      storePassword System.getenv("STORE_PASS")\n      keyAlias System.getenv("KEY_ALIAS")\n      keyPassword System.getenv("KEY_PASS")\n    }\n  }\n  buildTypes {\n    release {\n      signingConfig signingConfigs.release\n    }\n  }\n}\n' >> android/app/build.gradle
