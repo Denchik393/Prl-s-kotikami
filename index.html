@@ -3996,15 +3996,19 @@
     document.getElementById('btn-cancel-stop').addEventListener('click', closeStopModal);
     document.getElementById('btn-save-stop').addEventListener('click', saveCompletedSession);
     document.getElementById('btn-save-stop')?.addEventListener('click', () => {
-  const mod = state.selectedModifier || state.selectedDetail || state.selectedExtra || 'без доп';
+  const pill = document.getElementById('modal-state-pill')?.textContent?.trim();
+  const st = state.stateId || state.currentState || state.emotion || state.selectedState || pill || '';
+  const mods = Array.isArray(state.selectedModifiers) ? state.selectedModifiers : Array.isArray(state.modifiers) ? state.modifiers : Array.isArray(state.extras) ? state.extras : [];
+  const mod = mods[0] || state.modifier || state.selectedModifier || state.extra || 'без доп';
   window.kotikiCloud?.sendPartnerSignal({
-    stateId: state.selectedState,
+    stateId: st,
     modifier: mod,
-    buttons: [state.selectedState, mod, state.selectedOutcome].filter(Boolean),
+    buttons: [st, ...(mods.length ? mods : [mod]), state.selectedOutcome].filter(Boolean),
     outcome: state.selectedOutcome || null,
     rating: state.selectedRating || null,
   });
 });
+
 
 
     document.getElementById('stop-modal').addEventListener('click', (e) => {
