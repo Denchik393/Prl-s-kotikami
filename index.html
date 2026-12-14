@@ -5109,7 +5109,7 @@
     upgradeModal();
     checkSwitch();
   })();
-</script>
+<script>
 <script>
   (function initOnboardingTour() {
     const DONE_KEY = 'kotiki_onboarding_v1_done';
@@ -5119,107 +5119,146 @@
         title: 'Саморегуляция в моменте',
         text: 'Это приложение для быстрой самопомощи при острых эмоциональных реакциях и эмоциональной уязвимости (в том числе при ПРЛ). Оно не заменяет врача или терапию, но помогает пройти острую волну здесь и сейчас.',
         spot: null,
+        open: 'home',
       },
       {
         title: 'Профиль или вход гостем',
         text: 'Вверху находится вкладка профиля. Можно войти как гость без регистрации, а можно создать свой профиль — тогда ваша история и настройки сохранятся отдельно от других.',
         spot: '#header-user-name',
+        open: 'profile',
       },
       {
         title: 'Начните с кнопки «Старт»',
         text: 'Когда накрывает, не нужно долго разбираться в меню. Просто нажмите кнопку «Старт» на главном экране, чтобы запустить быструю самопомощь.',
-        spot: '#start-btn, [data-action="start"], main button',
+        spot: 'start',
+        open: 'home',
       },
       {
         title: 'Короткий список состояний',
         text: 'Внутри собран набор острых эмоциональных состояний — коротко, без длинных текстов, когда нет сил думать и нужно действовать прямо сейчас. Выберите то, что больше всего откликается в эту минуту.',
         spot: null,
+        open: 'states',
       },
       {
         title: 'Дополнительные команды',
         text: 'Ниже есть список доп. команд (например: «лёжа», «тихо», «силы ноль», «люди рядом»). Выбирать их не обязательно, но можно отметить одну или несколько — так упражнения точнее подстроятся под ваши условия.',
         spot: null,
+        open: 'mods',
       },
       {
         title: 'Свои детали и быстрые теги',
         text: 'По желанию можно дописать пару слов о своём состоянии для более точного подбора. А чтобы не печатать с нуля, внизу есть готовые теги для быстрого ввода одним нажатием.',
         spot: null,
+        open: 'mods',
       },
       {
         title: '3 упражнения из разных подходов',
         text: 'Приложение предложит 3 упражнения из разных школ психологии. Если они не подходят — нажмите «Нет», и появятся три других. Если стало легче и волну удалось сбить — нажмите «Стоп · Помогло».',
         spot: null,
+        open: 'mods',
       },
       {
         title: 'Оценка результата',
         text: 'После практики можно оценить, насколько стало легче, по шкале от 1 до 5 — или выбрать текстовый вариант, если цифрами сейчас сложно описать своё состояние.',
         spot: null,
+        open: 'mods',
       },
       {
         title: 'Поддержка и возвращение в реальность',
         text: 'В финале появятся тёплые слова поддержки в трудную минуту и небольшой совет, как мягко заземлиться и вернуться в реальность после упражнений.',
         spot: null,
+        open: 'mods',
       },
       {
         title: 'Статистика и динамика',
         text: 'Во вкладке «Статистика» собирается календарь практик, частые состояния и оценки. Это помогает спокойно видеть динамику и замечать, какие упражнения работают для вас лучше всего.',
         spot: '#nav-stats',
+        open: 'stats',
       },
       {
         title: 'Облачный код при переустановке',
         text: 'К вашему профилю привязан индивидуальный код. По нему статистика и календарь хранятся в облаке и восстанавливаются, даже если переустановить приложение или сменить телефон.',
         spot: null,
+        open: 'partner',
       },
       {
         title: 'Окно «Партнёр»',
         text: 'В разделе «Партнёр» близкий человек по вашему коду видит, какое состояние вас накрыло и что делать прямо сейчас, а ещё там есть памятка и вкладка «Ресурс» для отдыха самого партнёра.',
-        spot: 'header button',
+        spot: 'partnerBtn',
+        open: 'partner',
       },
       {
         title: 'Вкладка «Отзыв»',
         text: 'Во вкладке «Отзыв» можно написать, что помогло, а что было неудобно. Каждый отзыв очень важен — он напрямую помогает делать приложение бережнее и комфортнее для вас.',
-        spot: '#nav-feedback, header button:last-of-type',
+        spot: 'feedbackBtn',
+        open: 'feedback',
       },
       {
         title: 'Бета-версия и напутствие',
         text: 'Сейчас это бета-версия: приложение активно обновляется и дорабатывается. Попробуйте пройти первую практику прямо сейчас. Помните: любая, даже самая сильная волна имеет пик и спад — вам не нужно справляться со всей жизнью сразу, достаточно пройти следующие 5 минут.',
         spot: null,
+        open: 'home',
       },
     ];
 
-    function findSpotElement(selector) {
-      if (!selector) return null;
-      if (selector === 'header button') {
-        return Array.from(document.querySelectorAll('header button')).find((b) => b.textContent.trim() === 'Партнёр') || null;
+    const byText = (sel, rx) => Array.from(document.querySelectorAll(sel)).find((el) => rx.test(el.textContent.trim())) || null;
+
+    function findSpot(key) {
+      if (!key) return null;
+      if (key === 'start') return byText('main button', /^Старт$/i) || byText('button', /^Старт$/i);
+      if (key === 'partnerBtn') return byText('header button', /^Партнёр$/i);
+      if (key === 'feedbackBtn') return document.querySelector('#nav-feedback') || byText('header button, nav button', /^Отзыв$/i);
+      return document.querySelector(key);
+    }
+
+    function closeAllModals() {
+      document.getElementById('p-close')?.click();
+      document.getElementById('profile-modal')?.classList.add('hidden');
+      document.getElementById('feedback-modal')?.classList.add('hidden');
+      document.querySelectorAll('.fixed.inset-0').forEach((el) => {
+        if (el.id !== 'kotiki-tour-overlay' && !el.classList.contains('hidden')) {
+          el.querySelector('button')?.click();
+        }
+      });
+    }
+
+    function navigateForSlide(mode) {
+      closeAllModals();
+      if (mode === 'home') {
+        document.getElementById('nav-practice')?.click() || byText('header button, nav button', /^Практика$/i)?.click();
+      } else if (mode === 'profile') {
+        document.getElementById('header-user-name')?.closest('button')?.click() || document.getElementById('header-user-name')?.click();
+      } else if (mode === 'states') {
+        (document.getElementById('nav-practice') || byText('header button, nav button', /^Практика$/i))?.click();
+        setTimeout(() => findSpot('start')?.click(), 60);
+      } else if (mode === 'mods') {
+        (document.getElementById('nav-practice') || byText('header button, nav button', /^Практика$/i))?.click();
+        setTimeout(() => {
+          findSpot('start')?.click();
+          setTimeout(() => byText('main button', /тревога|ярость|чб/i)?.click(), 80);
+        }, 60);
+      } else if (mode === 'stats') {
+        document.getElementById('nav-stats')?.click() || byText('header button, nav button', /^Статистика/i)?.click();
+      } else if (mode === 'partner') {
+        findSpot('partnerBtn')?.click();
+      } else if (mode === 'feedback') {
+        findSpot('feedbackBtn')?.click();
       }
-      if (selector.includes('#nav-feedback')) {
-        return (
-          document.querySelector('#nav-feedback') ||
-          Array.from(document.querySelectorAll('header button, nav button')).find((b) => b.textContent.trim() === 'Отзыв') ||
-          null
-        );
-      }
-      if (selector.includes('#start-btn')) {
-        return (
-          document.querySelector('#start-btn, [data-action="start"]') ||
-          Array.from(document.querySelectorAll('main button')).find((b) => /старт/i.test(b.textContent)) ||
-          null
-        );
-      }
-      return document.querySelector(selector);
     }
 
     function openTour() {
       document.getElementById('kotiki-tour-overlay')?.remove();
       let idx = 0;
       let prevSpot = null;
+      let prevStyle = '';
 
       const overlay = document.createElement('div');
       overlay.id = 'kotiki-tour-overlay';
       overlay.style.cssText =
-        'position:fixed;inset:0;z-index:99990;background:rgba(24,18,43,0.62);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(20px,env(safe-area-inset-bottom));';
+        'position:fixed;inset:0;z-index:99990;background:rgba(24,18,43,0.58);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(20px,env(safe-area-inset-bottom));';
 
       const card = document.createElement('div');
+      card.style.cssText = 'position:relative;z-index:99998;';
       card.className = 'w-full max-w-md rounded-3xl bg-surface border border-borderSubtle shadow-2xl p-5 space-y-3';
       card.innerHTML = `
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -5237,15 +5276,14 @@
 
       function clearSpot() {
         if (!prevSpot) return;
-        prevSpot.style.outline = '';
-        prevSpot.style.outlineOffset = '';
-        prevSpot.style.position = '';
-        prevSpot.style.zIndex = '';
+        prevSpot.setAttribute('style', prevStyle);
         prevSpot = null;
+        prevStyle = '';
       }
 
       function closeTour() {
         clearSpot();
+        closeAllModals();
         localStorage.setItem(DONE_KEY, '1');
         overlay.remove();
       }
@@ -5256,19 +5294,27 @@
         card.querySelector('#kt-step').textContent = `Шаг ${idx + 1} из ${SLIDES.length}`;
         card.querySelector('#kt-title').textContent = s.title;
         card.querySelector('#kt-text').textContent = s.text;
-        const prevBtn = card.querySelector('#kt-prev');
-        const nextBtn = card.querySelector('#kt-next');
-        prevBtn.style.visibility = idx === 0 ? 'hidden' : 'visible';
-        nextBtn.textContent = idx === SLIDES.length - 1 ? 'Попробовать сейчас' : 'Дальше';
+        card.querySelector('#kt-prev').style.visibility = idx === 0 ? 'hidden' : 'visible';
+        card.querySelector('#kt-next').textContent = idx === SLIDES.length - 1 ? 'Попробовать сейчас' : 'Дальше';
 
-        const target = findSpotElement(s.spot);
-        if (target) {
+        navigateForSlide(s.open);
+
+        setTimeout(() => {
+          const target = findSpot(s.spot);
+          if (!target) return;
           prevSpot = target;
+          prevStyle = target.getAttribute('style') || '';
+          const bg = getComputedStyle(target).backgroundColor;
+          const needBg = !bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent';
           target.style.position = 'relative';
-          target.style.zIndex = '99991';
+          target.style.zIndex = '99995';
           target.style.outline = '3px solid #a78bfa';
           target.style.outlineOffset = '3px';
-        }
+          if (needBg) {
+            target.style.backgroundColor = '#ffffff';
+            target.style.borderRadius = '14px';
+          }
+        }, 140);
       }
 
       card.querySelector('#kt-skip').onclick = closeTour;
